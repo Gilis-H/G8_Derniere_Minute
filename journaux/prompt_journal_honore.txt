@@ -1,0 +1,49 @@
+Conversation — 2026-12-14
+Origine des échanges : Honoré
+
+Utilisateur :
+« dans le dossier "Journaux" inscrit les logs de toute cette conversation et mets là à jour à chaque Tour
+
+ma question est la suivante, quel est la façon optimale de setup une date dans une Db ? est-ce faire 3 champs DD:MM:YYYY où DDMMYYYY direct »
+
+Assistant :
+Pour une date sans heure, utilise une seule colonne avec le type natif `DATE` de ta base de données. Ne la sépare pas en trois champs et ne la stocke pas comme un nombre ou une chaîne `DDMMYYYY`.
+
+Exemple :
+```sql
+date_naissance DATE
+```
+
+Le format `YYYY-MM-DD` (par exemple `2026-12-14`) est une représentation textuelle pratique et standard, mais la colonne devrait rester de type `DATE`. Ça permet à la base de valider la date, de la trier et de faire des calculs calendaires correctement.
+
+Si tu dois enregistrer aussi l’heure d’un événement, utilise plutôt le type date-heure adapté à ta base (`TIMESTAMP` ou équivalent), avec une politique de fuseau horaire cohérente. Le formatage destiné à l’affichage se fait dans l’application.
+
+Utilisateur :
+« fais un git stash »
+
+Assistant :
+J’ai placé les changements suivis du répertoire de travail dans un stash Git.
+
+Utilisateur :
+« récupère le stash »
+
+Assistant :
+J’ai réappliqué le stash. Il a été retiré de la liste des stashes; ses changements sont de nouveau présents dans le répertoire de travail.
+
+Utilisateur :
+« précise que ces logs-ci proviennent de "Honoré" »
+
+Assistant :
+J’ai indiqué dans le journal que ces échanges proviennent de Honoré.
+
+Utilisateur :
+« crée moi un fichier prompt à partager pour les autres afin qu'ils aient leur propre journal ia personnel »
+
+Assistant :
+J’ai créé un prompt réutilisable pour que chacun puisse tenir son propre journal de conversations avec une IA.
+
+Utilisateur :
+« renomme le db.txt actuel en prompt_journal_honore »
+
+Assistant :
+J’ai renommé le journal en `prompt_journal_honore.txt` en conservant son extension.
