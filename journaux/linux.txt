@@ -1,0 +1,2 @@
+utilisateur du serveur : admin
+mdp : root123
