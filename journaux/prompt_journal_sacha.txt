@@ -507,3 +507,356 @@ Il reste trois détails optionnels, qui ne bloquent rien :
 VLAN 10 en /29 : 5 hôtes utilisables pour 2 serveurs, donc ça passe, mais un /28 (255.255.255.240) te laisserait de la place pour un futur serveur, un NAS ou une sauvegarde.
 Section 3 du début : les mentions « (static) » et « matériels static » datent de l'ancienne version. Tu peux les remplacer par « 11 postes, 3 imprimantes » (idem pour les deux autres départements).
 Point 1 : « 40 aine d'hôtes » pourrait devenir « 32 hôtes en DHCP + 7 imprimantes en IP fixe ».
+
+
+
+"Utilisateur":
+projet interdiciplinaire. on a un serveur windows avec dhcp dns et ad, un serveur linux qui héberge un site et un switch alcatel 6450 et enfin des pc qui se connecte pour avoir une ip via dhcp. J'ai fait plusieurs vlan et j'ai fait des scopes sur windows serveur pour le dhcp. ce que j'aimerais c'est que chaque interface du switch associer a un vlan renvoie sur la range d'ip dhcp que donne le serveur
+
+
+
+"Assistant":
+Ce qu'il te manque : le DHCP relay (ip helper)
+
+Tes PC et ton serveur DHCP sont dans des VLAN (donc des sous-réseaux) différents. Or un broadcast DHCP ne traverse pas un routeur. Le switch doit donc relayer les requêtes vers le serveur Windows, qui choisit le scope selon l'IP de l'interface VLAN du switch.
+
+Sur ta capture, vlan20, vlan30 et vlan40 sont DOWN. Une interface VLAN ne passe UP que si au moins un port actif est membre du VLAN. Il faut donc d'abord affecter des ports.
+
+1. Affecter les ports aux VLAN (AOS 6.x, OmniSwitch 6450)
+vlan 20 members port 1/2 untagged
+vlan 30 members port 1/3 untagged
+vlan 40 members port 1/4 untagged
+
+Si la commande n'est pas reconnue sur ta version, utilise l'ancienne syntaxe : vlan port default 20 après vlan port 1/2 (ou vlan 20 port default 1/2 selon la release). Vérifie avec show vlan members.
+
+2. Aligner les interfaces VLAN avec tes scopes
+
+Le masque de l'interface doit correspondre à celui du scope. Ton vlan10 est en /29 (255.255.255.248), soit seulement 6 hôtes, alors que les autres sont en /27. C'est sans doute une erreur, à adapter à tes scopes :
+
+ip interface vlan10 address 192.168.10.1 mask 255.255.255.0 vlan 10
+ip interface vlan20 address 192.168.20.1 mask 255.255.255.0 vlan 20
+ip interface vlan30 address 192.168.30.1 mask 255.255.255.0 vlan 30
+ip interface vlan40 address 192.168.40.1 mask 255.255.255.0 vlan 40
+
+Si les interfaces existent déjà, supprime-les d'abord avec no ip interface vlan20, puis recrée-les.
+
+3. Activer le relais DHCP
+
+Remplace 192.168.10.10 par l'IP réelle de ton serveur Windows :
+
+ip helper address 192.168.10.10
+ip helper standard
+
+Avec standard, le relais s'applique à tous les VLAN routés. Si tu préfères le faire VLAN par VLAN :
+
+ip helper per-vlan-only
+ip helper address 192.168.10.10 vlan 20
+ip helper address 192.168.10.10 vlan 30
+ip helper address 192.168.10.10 vlan 40
+
+Sauvegarde ensuite :
+
+write memory
+copy working certified
+4. Côté Windows Server
+Un scope par VLAN, avec le même réseau que l'interface du switch (ex. 192.168.20.0/24 pour vlan20). Le serveur identifie le scope grâce à l'adresse de l'interface qui relaie (le champ giaddr).
+Exclure l'IP de la passerelle (.1) de la plage distribuée.
+Options de scope : 003 Router = IP de l'interface VLAN (192.168.20.1), 006 DNS = IP du serveur Windows, 015 = ton domaine AD.
+Scopes activés, et serveur autorisé dans AD.
+Le serveur doit avoir pour passerelle l'IP de l'interface de son propre VLAN (ex. 192.168.10.1), pour pouvoir répondre vers les autres sous-réseaux.
+5. Vérifications
+show vlan members
+show ip interface
+show ip helper
+show ip routes
+
+Les interfaces vlan20/30/40 doivent passer en UP dès qu'un PC est branché sur le bon port. Le PC doit alors recevoir une IP de la bonne plage, avec le switch comme passerelle.
+
+Si tu me donnes tes scopes (réseaux, plages) et le port de chaque machine (serveur Windows, Linux, PC), je peux te écrire la configuration complète et cohérente.
+
+Ta version d'AOS (6.x sur le 6450) utilise l'ancienne syntaxe, sans le mot members. La commande est :
+
+vlan 20 port default 1/2
+
+Si le port 1/2 est déjà dans un autre VLAN, c'est la même commande : elle le déplace. Sinon, l'autre forme équivalente est :
+
+vlan port default 20
+
+mais celle-ci s'utilise dans le contexte du port (vlan port 1/2 d'abord), donc reste sur la première.
+
+Pour tes trois VLAN
+vlan 20 port default 1/2
+vlan 30 port default 1/3
+vlan 40 port default 1/4
+
+Adapte les numéros de ports à ton câblage réel.
+
+Vérification
+show vlan 20 members
+show vlan port
+
+Sur AOS 6, show vlan 20 members fonctionne (le mot members existe seulement pour l'affichage). Tu dois voir le port 1/2 en default / forwarding dans le VLAN 20.
+
+Remarques
+Les interfaces vlan20/30/40 ne passeront en UP que si un appareil est réellement branché et actif sur le port (lien up), pas juste configuré.
+Si le port doit transporter plusieurs VLAN (par exemple vers un autre switch), ce serait du tagged : vlan 20 802.1q 1/2. Pour des PC et des serveurs, port default (untagged) suffit.
+Pense au write memory puis copy working certified une fois tout validé.
+
+Le reste de la config (interfaces IP, ip helper) utilise la syntaxe AOS 6 classique, donc elle devrait passer telle quelle. Si une autre commande est refusée, envoie-moi l'erreur et je l'adapte.
+
+
+
+"Utilisateur":
+vlan 20 name "VLAN20"
+vlan 30 name "VLAN30"
+vlan 40 name "VLAN40"
+
+vlan 10 port default 1/1-4
+vlan 20 port default 1/5-21
+vlan 30 port default 1/22-38
+vlan 40 port default 1/39-48
+! si stack de 2 unités, les 7 ports restants du VLAN 40 :
+! vlan 40 port default 2/1-7
+
+ip interface "vlan10" address 192.168.10.1 mask 255.255.255.0 vlan 10
+ip interface "vlan20" address 192.168.20.1 mask 255.255.255.0 vlan 20
+ip interface "vlan30" address 192.168.30.1 mask 255.255.255.0 vlan 30
+ip interface "vlan40" address 192.168.40.1 mask 255.255.255.0 vlan 40
+
+ip helper address 192.168.10.10
+
+no vlan 100
+
+write memory
+copy running certified
+
+ca a déja ete fait
+
+
+
+"Assistant":
+Ok, alors la config switch est en place. Quelques points à vérifier avant de tester.
+
+1. Vérifier côté switch
+show vlan port
+show ip interface
+show ip helper
+show ip routes
+
+Les vlan20/30/40 doivent passer en UP et Forward = YES, avec le masque 255.255.255.0. Si vlan10 est encore en 255.255.255.248, ou si vlan100 apparaît encore, c'est que ip interface n'a pas écrasé l'ancienne config. Dans ce cas :
+
+no ip interface vlan10
+ip interface "vlan10" address 192.168.10.1 mask 255.255.255.0 vlan 10
+no ip interface vlan100
+
+Les interfaces ne passent UP que s'il y a un appareil branché et actif sur un port du VLAN. Il suffit d'un seul PC par VLAN pour le voir.
+
+2. Petites remarques sur ton script
+Pour sauvegarder, la commande classique sur AOS 6 est copy working certified. Si copy running certified a été acceptée sans erreur, c'est bon.
+Le commentaire sur le stack (2/1-7) n'a de sens que si tu as vraiment 2 unités. Sinon ignore-le.
+Le serveur Windows (192.168.10.10) doit être branché sur un port du VLAN 10 (1/1 à 1/4), avec 192.168.10.1 comme passerelle. Sans ça, il ne peut pas répondre aux relais des autres VLAN.
+3. Vérifier côté Windows Server
+
+Un scope par VLAN, avec ces réseaux et ces options :
+
+Scope	Plage conseillée	Option 003 (Router)
+192.168.20.0/24	.10 à .200	192.168.20.1
+192.168.30.0/24	.10 à .200	192.168.30.1
+192.168.40.0/24	.10 à .200	192.168.40.1
+
+N'oublie pas :
+
+les scopes activés et le serveur DHCP autorisé dans l'AD
+option 006 (DNS) = 192.168.10.10
+option 015 = ton domaine
+4. Test
+
+Branche un PC sur un port du VLAN 20 (1/5 à 1/21) en DHCP. Il doit recevoir une IP en 192.168.20.x avec la passerelle 192.168.20.1. Sur le serveur, le bail apparaît dans le scope 20.
+
+Si le PC reste en 169.254.x.x, envoie-moi le résultat de show ip interface, show ip helper et show vlan port, ainsi que la capture de tes scopes Windows, et je cherche où ça bloque.
+
+
+
+"Utilisateur":
+^
+ERROR: Invalid entry: "members"
+-> vlan 20 port default 1/2
+-> show vlan port
+ vlan   port     type      status
+------+-------+---------+-------------
+    1    1/47   default     inactive
+    1    1/48   default     inactive
+    1    1/49   default     inactive
+    1    1/50   default     inactive
+   10    1/1    default   forwarding
+   10    1/3    default     inactive
+   10    1/4    default     inactive
+   20    1/2    default     inactive
+   20    1/5    default     inactive
+   20    1/6    default     inactive
+   20    1/7    default     inactive
+   20    1/8    default     inactive
+   20    1/9    default     inactive
+   20    1/10   default     inactive
+   20    1/11   default     inactive
+   20    1/12   default     inactive
+   20    1/13   default     inactive
+   20    1/14   default     inactive
+   20    1/15   default     inactive
+   20    1/16   default     inactive
+   20    1/17   default     inactive
+   20    1/18   default     inactive
+   30    1/19   default     inactive
+   30    1/20   default     inactive
+   30    1/21   default     inactive
+   30    1/22   default     inactive
+   30    1/23   default     inactive
+   30    1/24   default     inactive
+   30    1/25   default     inactive
+   30    1/26   default     inactive
+   30    1/27   default     inactive
+   30    1/28   default     inactive
+   30    1/29   default     inactive
+   30    1/30   default     inactive
+   30    1/31   default     inactive
+   30    1/32   default     inactive
+   40    1/33   default     inactive
+   40    1/34   default     inactive
+   40    1/35   default     inactive
+   40    1/36   default     inactive
+   40    1/37   default     inactive
+   40    1/38   default     inactive
+   40    1/39   default     inactive
+   40    1/40   default     inactive
+   40    1/41   default     inactive
+   40    1/42   default     inactive
+   40    1/43   default     inactive
+   40    1/44   default     inactive
+   40    1/45   default     inactive
+   40    1/46   default     inactive
+
+->
+
+
+
+"Assistant":
+Tes captures montrent trois choses, dont deux sont à corriger.
+
+Ce qui est normal
+
+vlan20/30/40 en DOWN : sur show vlan port, tous les ports sont inactive, sauf 1/1 (VLAN 10). Aucun appareil n'est branché dans les VLAN 20, 30 et 40. Une interface VLAN ne monte que si un port du VLAN a un lien actif. Il suffit de brancher un PC pour la voir passer en UP.
+
+Ce qui ne va pas
+
+1. Le script n'a pas été appliqué.
+
+vlan10 est toujours en 255.255.255.248 (/29) et non 255.255.255.0.
+vlan20/30/40 sont en 255.255.255.224 (/27) et non /24.
+vlan100 existe toujours.
+
+2. Le relais DHCP pointe sur 192.168.10.3, pas 192.168.10.10. Avec un /29 sur le VLAN 10 (hôtes de .1 à .6), 192.168.10.10 n'est même pas dans le sous-réseau. Ton serveur Windows est donc probablement en 192.168.10.3. Vérifie avec ipconfig sur le serveur.
+
+3. Le masque de l'interface doit être identique à celui du scope Windows. Regarde le masque de tes scopes dans la console DHCP. Si c'est du /27, garde les interfaces en /27. Si c'est du /24, passe-les en /24.
+
+Corrections
+
+Exemple avec des scopes en /24 (remplace 255.255.255.0 par 255.255.255.224 si tes scopes sont en /27) :
+
+no ip interface vlan100
+no ip interface vlan20
+no ip interface vlan30
+no ip interface vlan40
+ip interface vlan20 address 192.168.20.1 mask 255.255.255.0 vlan 20
+ip interface vlan30 address 192.168.30.1 mask 255.255.255.0 vlan 30
+ip interface vlan40 address 192.168.40.1 mask 255.255.255.0 vlan 40
+
+Pour vlan10, le plus simple est de ne pas y toucher : c'est le VLAN serveur et un /29 suffit. Vérifie seulement que l'IP du serveur Windows est entre .2 et .6, avec 192.168.10.1 comme passerelle.
+
+Si le serveur n'est pas en .3, corrige le relais :
+
+ip helper no address 192.168.10.3
+ip helper address <IP réelle du serveur>
+
+Puis :
+
+write memory
+copy working certified
+Branchement
+
+Selon ton show vlan port :
+
+VLAN	Ports
+10	1/3, 1/4 (et 1/1, le seul actif pour l'instant)
+20	1/2, 1/5 à 1/18
+30	1/19 à 1/32
+40	1/33 à 1/46
+
+Le port 1/2 est maintenant dans le VLAN 20 (à cause de la commande d'exemple). Si ton serveur Windows ou Linux est branché dessus, remets-le dans le VLAN 10 avec vlan 10 port default 1/2.
+
+Test
+Branche un PC en DHCP sur un port du VLAN 20 (par exemple 1/5).
+show ip interface doit afficher vlan20 en UP et Forward = YES.
+Le PC doit recevoir une 192.168.20.x avec la passerelle 192.168.20.1.
+
+Si le PC reste en 169.254.x.x, envoie-moi la capture de tes scopes Windows (réseau et masque) et l'IP du serveur, et je regarde où ça bloque.
+
+
+
+"Utilisateur":
+ok la j'ai brancher le pc au switch sur le port 5 et puis ? il obtient comment son ip ?
+
+
+
+"Assistant":
+Maintenant que le PC est sur le port 5 (VLAN 20), il va obtenir son IP tout seul, sans rien configurer. Voici ce qui se passe, puis ce que tu dois vérifier.
+
+Ce qui se passe automatiquement
+Le PC démarre sa carte réseau en DHCP et envoie un broadcast (DHCP Discover) : « quelqu'un peut me donner une IP ? »
+Le port 5 est dans le VLAN 20, donc le broadcast arrive sur l'interface vlan20 du switch (192.168.20.1).
+Le switch ne peut pas laisser ce broadcast sortir du VLAN, mais grâce à ip helper address 192.168.10.3 il le transforme en message unicast vers le serveur Windows, en y ajoutant l'adresse 192.168.20.1.
+Windows voit 192.168.20.1, en déduit que le scope à utiliser est 192.168.20.0, et répond avec une offre (par exemple 192.168.20.10).
+Le switch renvoie cette réponse au PC, et le PC accepte l'IP (DHCP Request / Ack).
+Ce que tu dois faire maintenant
+
+Sur le PC (invite de commandes) :
+
+ipconfig /release
+ipconfig /renew
+ipconfig /all
+
+Résultat attendu :
+
+IP entre 192.168.20.10 et 192.168.20.30
+masque 255.255.255.224
+passerelle 192.168.20.1
+serveur DHCP 192.168.10.3
+DNS 192.168.10.3
+
+Sur le switch :
+
+show ip interface
+show vlan port
+
+vlan20 doit être en UP et Forward = YES, et le port 1/5 en forwarding dans le VLAN 20.
+
+Sur Windows Server, console DHCP : Scope Accueil, puis Address Leases. Le bail du PC doit y apparaître.
+
+Selon ce que tu obtiens
+Résultat sur le PC	Cause probable
+IP 192.168.20.10 à .30	Tout fonctionne
+169.254.x.x et vlan20 DOWN	Le PC n'est pas sur le bon port ou le lien est inactif
+169.254.x.x et vlan20 UP	Le relais n'atteint pas le serveur, vérifie ping 192.168.10.3 depuis le switch
+IP d'un autre réseau	Le PC est sur un autre port que celui que tu crois
+
+Le point qui a le plus de chances de bloquer est le ping 192.168.10.3 depuis le switch. S'il échoue, le Windows n'est pas joignable dans le VLAN 10, et le DHCP ne marchera pas tant que ce n'est pas réglé.
+
+Dis-moi ce que donne ipconfig /all sur le PC.
+
+
+
+"Utilisateur":
+Ok niquel ca marche.
+
+
+
+""
