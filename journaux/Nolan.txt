@@ -46,3 +46,15 @@ Date : 2026-12-14 17:05:56
 Nolan : Où se trouve « Configuration » sur l’interface Web ?
 
 Assistant IA : J’ai indiqué que, selon la version d’OmniSwitch WebView, « Configuration » se trouve généralement dans le menu principal, souvent dans un panneau ou une barre de navigation en haut ou à gauche. Si la fenêtre est étroite, le panneau peut être replié derrière l’icône de menu. Je n’ai pas accès à l’écran de l’utilisateur et ai demandé une capture d’écran ou la liste des menus visibles pour indiquer le chemin exact. Je n’ai pas modifié le switch.
+
+---
+Date : 2026-12-15 08:22:02
+Nolan : Aide-moi à lier VS Code et Git, s’il te plaît.
+
+Assistant IA : J’ai expliqué que Git doit être installé localement et que VS Code l’intègre automatiquement pour suivre les changements. J’ai proposé de vérifier `git --version`, de définir l’identité Git avec `git config --global user.name "Nolan"` et `git config --global user.email "TON-EMAIL"`, puis d’ouvrir le dossier du projet dans VS Code et d’utiliser l’onglet Contrôle de code source pour initialiser un dépôt ou gérer un dépôt existant. Pour relier le dépôt à GitHub, j’ai indiqué de se connecter via l’icône Comptes de VS Code puis d’utiliser « Publier sur GitHub », ou d’ajouter un dépôt distant existant avec `git remote add origin URL_DU_DEPOT`. J’ai précisé de ne pas partager de mot de passe ni de jeton et demandé si le besoin concerne Git local, GitHub ou les deux. Je n’ai exécuté aucune configuration.
+
+---
+Date : 2026-12-15 08:33:00
+Nolan : Comment commit mes changements sur VS Code ?
+
+Assistant IA : J’ai expliqué la procédure dans l’onglet Contrôle de code source : vérifier les fichiers modifiés, cliquer sur le bouton + à côté d’un fichier pour le préparer (ou sur + à côté de « Modifications » pour tout préparer), saisir un message de commit descriptif dans le champ prévu puis cliquer sur « Commit ». J’ai précisé que le commit est enregistré localement; pour l’envoyer vers GitHub, il faut ensuite cliquer sur « Synchroniser les modifications » ou « Push ». J’ai conseillé de vérifier les changements avant de les inclure et de ne pas inclure de secrets.
