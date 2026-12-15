@@ -1,0 +1,1493 @@
+Conversation — 14-12-2026
+Origine des échanges : Sacha
+
+'Utilisateur':
+ok j'ai fait un plan d'addressage mais quelque chose me trotte. 
+pour précisé j'ai 1 serveur windows servant pour des utiisateurs d'entrepreise, 1 serveur linux pour une page web et sa db, 1 switch alcatrel 6450 et des utilisateurs (environ une 40). j'ai décider de decouper tout ca en VLAN: 10 pour les 2 serveurs, 20 pour une partie des utilisateurs "Accueil", 30 pour une autre partie utilisateurs "Animation" et de meme pour 40 "Preparation"
+
+voici mon addressage:
+On part du réseau 192.168.0.0
+
+VLAN 10 /29 255.255.255.248:
+ip passerelle: 192.168.10.1
+ip du serveur linux: 192.168.10.2
+ip du serveur windows: 192.168.10.3
+
+VLAN 20 /27 255.255.255.224:
+ip passerelle: 192.168.20.1
+plage ip des clients: 192.168.20.2 - 192.168.20.30
+
+VLAN 30 /27 255.255.255.224: 
+ip passerelle: 192.168.30.1
+plage ip clients: 192.168.30.2 - 192.168.30.30
+
+VLAN 40 /27 255.255.255.224:
+ip passerelle: 192.168.40.1
+plage ip clients: 192.168.40.2 - 192.168.40.30
+
+
+
+'Assistant':
+Ce qui est bon
+
+La séparation serveurs / Accueil / Animation / Préparation est saine, et mettre les serveurs dans un VLAN dédié est une bonne pratique.
+Le numéro de VLAN qui correspond au 3e octet (10, 20, 30, 40) rend le plan lisible d'un coup d'œil.
+Les passerelles en .1 sont une convention claire.
+
+Les points à corriger
+
+Le masque /29 du VLAN 10 est trop juste. Un /29 offre 6 adresses utilisables (.1 à .6). Tu en utilises 3, ce qui laisse 3 libres : ça suffit aujourd'hui, mais pas pour ajouter un second serveur, un NAS, une imprimante ou une interface de management. Un /27 ou un /28 serait plus confortable, sans coût réel puisque tu as tout l'espace 192.168.x.x.
+Les /27 sont limites pour tes clients. Un /27 donne 30 adresses utilisables, soit .1 pour la passerelle et .2 à .30 pour 29 clients. Avec environ 40 utilisateurs répartis en 3 groupes, soit ~13 par VLAN, tu es large. Mais n'oublie pas que chaque utilisateur peut avoir plusieurs appareils (PC, téléphone, imprimante, Wi-Fi). Un /26 (62 hôtes) ou un /25 serait plus prudent.
+Il manque un VLAN de management. L'IP du switch Alcatel 6450 doit se trouver quelque part. Idéalement, crée un VLAN dédié (par exemple le 99) avec une IP pour le switch, plutôt que de le gérer depuis le VLAN utilisateurs ou serveurs.
+Il manque le DHCP et le DNS. Décide où tourne le DHCP (probablement le serveur Windows) et réserve une partie de chaque plage pour les adresses fixes (imprimantes, etc.). Pense aussi à l'IP helper/DHCP relay sur les passerelles, puisque le serveur DHCP est dans un autre VLAN que les clients.
+Il manque la sortie Internet et le routage. Qui est la passerelle .1 ? Le switch 6450 fait du routage inter-VLAN (c'est un switch L3 léger), ou c'est un routeur/firewall externe ? Et où se branche la box ou le firewall pour sortir sur Internet ? Cela change la conception.
+Les règles de filtrage ne sont pas définies. Qui peut parler à qui ? En général, les clients doivent accéder aux serveurs (ports précis), mais pas entre VLAN clients. Sans ACL, le routage inter-VLAN laisse tout ouvert, et la segmentation n'apporte presque rien en sécurité.
+
+Ce que je te suggère
+
+VLAN	Nom	Réseau	Passerelle
+10	Serveurs	192.168.10.0/28 (ou /27)	.1
+20	Accueil	192.168.20.0/26	.1
+30	Animation	192.168.30.0/26	.1
+40	Préparation	192.168.40.0/26	.1
+99	Management	192.168.99.0/28	.1
+
+Une dernière remarque : tu écris « on part du réseau 192.168.0.0 », mais tes sous-réseaux sont en 192.168.10.x, 20.x, etc. Ce n'est pas un problème (ce sont bien des réseaux distincts), simplement le réseau de départ n'est pas vraiment utilisé comme base, donc tu peux l'omettre dans ta documentation.
+
+
+
+
+
+
+
+
+
+
+
+
+---------------------------------Conversation — 14-12-2026-------------------------------------
+'Utilisateur':
+finalement je compte faire une division de VLAN par secteur pour délimiter les machine qui auront une ip dynamique et les autres ayant une ip static
+
+
+
+'Assistant':
+Si tu veux dire « un VLAN pour les machines en IP fixe et un autre pour celles en IP dynamique », je te le déconseille : les VLAN servent à séparer des groupes de machines (par rôle ou niveau de confiance), pas des modes d'adressage. Ce serait multiplier les VLAN (6 au lieu de 3 pour les clients) sans bénéfice de sécurité, et une imprimante d'Accueil se retrouverait séparée des PC d'Accueil.
+
+La méthode habituelle est de garder un VLAN par secteur et de découper la plage à l'intérieur de chaque VLAN : une zone pour les IP fixes, une zone pour le DHCP.
+
+Exemple pour un VLAN en /26 (62 adresses utilisables) :
+
+Plage	Usage
+.1	Passerelle
+.2 à .20	IP statiques (imprimantes, équipements fixes)
+.21 à .60	Pool DHCP (PC, portables, téléphones)
+.61 à .62	Réserve
+
+Pour le VLAN serveurs, tout est en IP statique, sans DHCP.
+
+Quelques conseils :
+
+Exclusions DHCP : sur le serveur Windows, ne déclare dans le pool que la zone dynamique (.21 à .60). Ainsi, le DHCP ne distribue jamais une adresse de la zone statique.
+Réservations DHCP : pour les imprimantes ou postes qui doivent garder la même IP, il est souvent plus simple de les laisser en DHCP avec une réservation (par adresse MAC) que de configurer l'IP à la main sur chaque appareil. Tu gères tout depuis le serveur, au même endroit.
+Relais DHCP : comme le serveur DHCP est dans le VLAN 10 et les clients dans d'autres VLAN, il faut un ip helper-address sur les interfaces VLAN du switch (si le 6450 fait le routage), pointant vers l'IP du serveur Windows.
+Documentation : note la répartition de chaque plage dans un tableau, c'est ce qui évite les conflits d'IP plus tard.
+
+Tu voulais bien dire de découper les plages à l'intérieur des VLAN, ou vraiment de créer des VLAN séparés pour fixe et dynamique ? Dis-moi aussi combien d'équipements en IP fixe tu as par secteur, et je pourrai ajuster la taille des plages.
+
+
+
+'Utilisateur':
+nan regarde comme ca
+=========================================
+||             Addressage   	       ||
+=========================================
+
+infos:
+1. 40 aine d'hotes a connecter depuis le serveur dhcp
+
+2. Une VLAN pour les serveurs -> 10
+
+3. Des VLANS pour chaque département et pour matériels static
+   * Accueil (users) -> 2
+   * Accueil (static) -> 20
+   TOTAL = 11 users, 3 static
+   
+   * Animation (users) -> 3
+   * Animation (static) -> 30
+   TOTAL = 11 users, 2 static
+
+   * Preparation (users) -> 4
+   * Preparation (static) -> 40
+   TOTAL = 10 users, 2 static
+
+4. TOTAL : 39 équipements
+ACCUEIL (14 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ACC-FIX-01  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-001    | Oui             |
+| ACC-FIX-02  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-002    | Oui             |
+| ACC-FIX-03  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-004    | Oui             |
+| ACC-FIX-04  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-005    | Oui             |
+| ACC-FIX-05  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-020    | Oui             |
+| ACC-FIX-06  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-023    | Oui             |
+| ACC-PAR-01  | Poste fixe partagé | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-PAR-02  | Poste fixe partagé | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-POR-01  | Portable           | ACC              | Accueil     | Individuel | EMP-003    | Oui             |
+| ACC-POR-02  | Portable           | ACC              | Accueil     | Individuel | EMP-006    | Oui             |
+| ACC-POR-03  | Portable           | ACC              | Accueil     | Individuel | EMP-026    | Oui             |
+| ACC-IMP-01  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-IMP-02  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-IMP-03  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+ANIMATION (13 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ANI-FIX-01  | Poste fixe         | ANI              | Animation   | Individuel | EMP-007    | Oui             |
+| ANI-FIX-02  | Poste fixe         | ANI              | Animation   | Individuel | EMP-011    | Oui             |
+| ANI-FIX-03  | Poste fixe         | ANI              | Animation   | Individuel | EMP-012    | Oui             |
+| ANI-PAR-01  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-02  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-03  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-04  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-POR-01  | Portable           | ANI              | Animation   | Individuel | EMP-008    | Oui             |
+| ANI-POR-02  | Portable           | ANI              | Animation   | Individuel | EMP-009    | Oui             |
+| ANI-POR-03  | Portable           | ANI              | Animation   | Individuel | EMP-010    | Oui             |
+| ANI-POR-04  | Portable           | ANI              | Animation   | Individuel | EMP-013    | Oui             |
+| ANI-IMP-01  | Imprimante réseau  | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-IMP-02  | Imprimante réseau  | ANI              | Animation   | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+PRÉPARATION (12 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| PRE-FIX-01  | Poste fixe         | PRE              | Préparation | Individuel | EMP-015    | Oui             |
+| PRE-FIX-02  | Poste fixe         | PRE              | Préparation | Individuel | EMP-017    | Oui             |
+| PRE-FIX-03  | Poste fixe         | PRE              | Préparation | Individuel | EMP-018    | Oui             |
+| PRE-FIX-04  | Poste fixe         | PRE              | Préparation | Individuel | EMP-022    | Oui             |
+| PRE-FIX-05  | Poste fixe         | PRE              | Préparation | Individuel | EMP-025    | Oui             |
+| PRE-PAR-01  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-PAR-02  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-PAR-03  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-POR-01  | Portable           | PRE              | Préparation | Individuel | EMP-016    | Oui             |
+| PRE-POR-02  | Portable           | PRE              | Préparation | Individuel | EMP-019    | Oui             |
+| PRE-IMP-01  | Imprimante réseau  | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-IMP-02  | Imprimante réseau  | PRE              | Préparation | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+Légende :
+  - ACC : Accueil
+  - ANI : Animation
+  - PRE : Préparation
+  - —   : Aucun employé attribué (matériel partagé)
+
+
+On part du réseau 192.168.0.0
+
+VLAN 10 /29 255.255.255.248:
+ip passerelle: 192.168.10.1
+ip du serveur linux: 192.168.10.2
+ip du serveur windows: 192.168.10.3
+
+VLAN 2 /28 255.255.255.240:
+ip passerelle: 192.168.2.1
+plage ip des clients: 192.168.2.2 - 192.168.2.14
+
+VLAN 20 /29 255.255.255.248:
+ip passerelle: 192.168.20.1
+plage ip static: 192.168.20.2 - 192.168.20.6
+
+VLAN 3 /28 255.255.255.240: 
+ip passerelle: 192.168.3.1
+plage ip clients: 192.168.3.2 - 192.168.3.14
+
+VLAN 30 /29 255.255.255.248:
+ip passerelle: 192.168.30.1
+plage ip static: 192.168.30.2 - 192.168.30.6
+
+VLAN 4 /28 255.255.255.240:
+ip passerelle: 192.168.4.1
+plage ip clients: 192.168.4.2 - 192.168.4.14
+
+VLAN 40 /29 255.255.255.248:
+ip passerelle: 192.168.40.1
+plage ip static: 192.168.40.2 - 192.168.40.6
+
+
+
+'Assistant':
+Ok, je comprends mieux : tu veux vraiment des VLAN séparés pour le matériel statique. Ton document est cohérent, les comptes sont justes (11+3, 11+2, 10+2 = 39) et la numérotation 2/20, 3/30, 4/40 est lisible. Voici mes remarques.
+
+1. Les /28 sont trop justes pour les VLAN utilisateurs
+
+VLAN	Utilisables (hors passerelle)	Besoin	Marge
+2 Accueil	13	11	2
+3 Animation	13	11	2
+4 Préparation	13	10	3
+20 / 30 / 40 statiques	5	3 / 2 / 2	2 à 3
+10 Serveurs	5	2	3
+
+Avec 2 adresses de marge, un téléphone, un nouveau portable ou un invité bloque le DHCP. Un bail DHCP reste aussi occupé après le départ d'un appareil, ce qui réduit encore la marge. Comme tu as tout l'espace 192.168.x.x, passe les VLAN utilisateurs en /27 (30 hôtes) et garde le /29 pour les VLAN statiques (ou /28 pour être large). Ça ne coûte rien.
+
+2. Le choix d'un VLAN séparé pour les imprimantes a un coût
+
+Il ne contient que des imprimantes (3, 2 et 2). Les PC et les imprimantes d'un même service ne sont plus dans le même réseau, donc :
+
+Le trafic d'impression passe par le routage du switch.
+La découverte automatique des imprimantes (broadcast, WSD, mDNS) ne marche plus, il faut ajouter les imprimantes par IP ou passer par un serveur d'impression sur le Windows.
+Il faut des ACL pour autoriser les VLAN utilisateurs vers les imprimantes (ports 9100, 631, 515 selon le modèle), sinon la séparation ne sert à rien.
+
+Ça reste faisable et ça isole bien les imprimantes, qui sont souvent peu sécurisées. Mais je maintiens qu'une plage statique dans chaque VLAN, avec des réservations DHCP, serait plus simple pour 39 équipements. Si ton plan est imposé, garde-le tel quel.
+
+
+
+'Utilisateur':
+finalement je compte faire une division de VLAN par secteur pour délimiter les machine qui auront une ip dynamique et les autres ayant une ip static
+
+=========================================
+||             Addressage   	       ||
+=========================================
+
+infos:
+1. 40 aine d'hotes a connecter depuis le serveur dhcp
+
+2. Une VLAN pour les serveurs -> 10
+
+3. Des VLANS pour chaque département et pour matériels static
+   * Accueil (users) -> 20
+   * Accueil (static)
+   TOTAL = 11 users, 3 static
+   
+   * Animation (users) -> 30
+   * Animation (static) 
+   TOTAL = 11 users, 2 static
+
+   * Preparation (users) -> 40
+   * Preparation (static)
+   TOTAL = 10 users, 2 static
+
+4. TOTAL : 39 équipements
+ACCUEIL (14 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ACC-FIX-01  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-001    | Oui             |
+| ACC-FIX-02  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-002    | Oui             |
+| ACC-FIX-03  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-004    | Oui             |
+| ACC-FIX-04  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-005    | Oui             |
+| ACC-FIX-05  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-020    | Oui             |
+| ACC-FIX-06  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-023    | Oui             |
+| ACC-PAR-01  | Poste fixe partagé | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-PAR-02  | Poste fixe partagé | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-POR-01  | Portable           | ACC              | Accueil     | Individuel | EMP-003    | Oui             |
+| ACC-POR-02  | Portable           | ACC              | Accueil     | Individuel | EMP-006    | Oui             |
+| ACC-POR-03  | Portable           | ACC              | Accueil     | Individuel | EMP-026    | Oui             |
+| ACC-IMP-01  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-IMP-02  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-IMP-03  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+ANIMATION (13 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ANI-FIX-01  | Poste fixe         | ANI              | Animation   | Individuel | EMP-007    | Oui             |
+| ANI-FIX-02  | Poste fixe         | ANI              | Animation   | Individuel | EMP-011    | Oui             |
+| ANI-FIX-03  | Poste fixe         | ANI              | Animation   | Individuel | EMP-012    | Oui             |
+| ANI-PAR-01  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-02  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-03  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-04  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-POR-01  | Portable           | ANI              | Animation   | Individuel | EMP-008    | Oui             |
+| ANI-POR-02  | Portable           | ANI              | Animation   | Individuel | EMP-009    | Oui             |
+| ANI-POR-03  | Portable           | ANI              | Animation   | Individuel | EMP-010    | Oui             |
+| ANI-POR-04  | Portable           | ANI              | Animation   | Individuel | EMP-013    | Oui             |
+| ANI-IMP-01  | Imprimante réseau  | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-IMP-02  | Imprimante réseau  | ANI              | Animation   | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+PRÉPARATION (12 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| PRE-FIX-01  | Poste fixe         | PRE              | Préparation | Individuel | EMP-015    | Oui             |
+| PRE-FIX-02  | Poste fixe         | PRE              | Préparation | Individuel | EMP-017    | Oui             |
+| PRE-FIX-03  | Poste fixe         | PRE              | Préparation | Individuel | EMP-018    | Oui             |
+| PRE-FIX-04  | Poste fixe         | PRE              | Préparation | Individuel | EMP-022    | Oui             |
+| PRE-FIX-05  | Poste fixe         | PRE              | Préparation | Individuel | EMP-025    | Oui             |
+| PRE-PAR-01  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-PAR-02  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-PAR-03  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-POR-01  | Portable           | PRE              | Préparation | Individuel | EMP-016    | Oui             |
+| PRE-POR-02  | Portable           | PRE              | Préparation | Individuel | EMP-019    | Oui             |
+| PRE-IMP-01  | Imprimante réseau  | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-IMP-02  | Imprimante réseau  | PRE              | Préparation | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+Légende :
+  - ACC : Accueil
+  - ANI : Animation
+  - PRE : Préparation
+  - —   : Aucun employé attribué (matériel partagé)
+
+
+On part du réseau 192.168.0.0
+
+VLAN 10 /29 255.255.255.248:
+ip passerelle: 192.168.10.1
+ip du serveur linux: 192.168.10.2
+ip du serveur windows: 192.168.10.3
+
+VLAN 20 /27 255.255.255.224:
+ip passerelle: 192.168.20.1
+ip imprimantes: 192.168.20.2 - 192.168.20.4
+plage ip des clients: 192.168.20.10 - 192.168.20.30
+
+VLAN 30 /27 255.255.255.224: 
+ip passerelle: 192.168.30.1
+ip imprimantes: 192.168.30.2 - 192.168.30.3
+plage ip clients: 192.168.30.10 - 192.168.30.30
+
+VLAN 40 /27 255.255.255.224:
+ip passerelle: 192.168.40.1
+ip imprimantes: 192.168.40.2 - 192.168.40.3
+plage ip clients: 192.168.40.2 - 192.168.40.30
+
+
+
+'Assistant':
+Ton document est presque bon : il reste une seule vraie erreur, plus quelques détails.
+
+Erreur à corriger
+
+Dans le VLAN 40, la plage clients est 192.168.40.2 - 192.168.40.14. Elle chevauche tes imprimantes (.2 et .3) et s'arrête à .14 alors qu'un /27 va jusqu'à .30. Elle doit être 192.168.40.10 - 192.168.40.30, comme pour les VLAN 20 et 30. Sinon le DHCP pourrait attribuer l'IP d'une imprimante à un PC.
+
+Points mineurs
+
+VLAN 10 en /29 : ça fonctionne (5 hôtes utilisables, 2 utilisés), mais c'est juste si tu ajoutes un serveur, un NAS ou une sauvegarde. Un /28 (255.255.255.240) ne coûte rien de plus.
+Section 3 du début : les mentions « (static) » et « Des VLANS pour ... matériels static » sont des restes de l'ancienne version. Tu peux écrire à la place « 11 postes, 3 imprimantes » (idem pour les autres départements).
+Point 1 : « 40 aine d'hôtes à connecter depuis le serveur dhcp » est approximatif. Plus précis : 32 hôtes en DHCP + 7 imprimantes en IP fixe.
+Zone .5 à .9 : elle reste libre dans chaque VLAN. C'est volontaire, pour ajouter des équipements fixes plus tard. Je te conseille de l'écrire dans le document (« .2-.9 réservé aux IP fixes »), et de l'exclure du DHCP côté Windows.
+
+Section adressage corrigée
+
+VLAN 10 /28 255.255.255.240:
+ip passerelle: 192.168.10.1
+ip du serveur linux: 192.168.10.2
+ip du serveur windows: 192.168.10.3
+
+VLAN 20 /27 255.255.255.224:
+ip passerelle: 192.168.20.1
+ip imprimantes: 192.168.20.2 - 192.168.20.4 (zone fixe réservée .2 - .9)
+plage ip clients (DHCP): 192.168.20.10 - 192.168.20.30
+
+VLAN 30 /27 255.255.255.224:
+ip passerelle: 192.168.30.1
+ip imprimantes: 192.168.30.2 - 192.168.30.3 (zone fixe réservée .2 - .9)
+plage ip clients (DHCP): 192.168.30.10 - 192.168.30.30
+
+VLAN 40 /27 255.255.255.224:
+ip passerelle: 192.168.40.1
+ip imprimantes: 192.168.40.2 - 192.168.40.3 (zone fixe réservée .2 - .9)
+plage ip clients (DHCP): 192.168.40.10 - 192.168.40.30
+
+
+
+'Utilisateur':
+=========================================
+||             Addressage   	       ||
+=========================================
+
+infos:
+1. 40 aine d'hotes a connecter depuis le serveur dhcp
+
+2. Une VLAN pour les serveurs -> 10
+
+3. Des VLANS pour chaque département et pour matériels static
+   * Accueil (users) -> 20
+   * Accueil (static)
+   TOTAL = 11 users, 3 static
+   
+   * Animation (users) -> 30
+   * Animation (static) 
+   TOTAL = 11 users, 2 static
+
+   * Preparation (users) -> 40
+   * Preparation (static)
+   TOTAL = 10 users, 2 static
+
+4. TOTAL : 39 équipements
+ACCUEIL (14 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ACC-FIX-01  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-001    | Oui             |
+| ACC-FIX-02  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-002    | Oui             |
+| ACC-FIX-03  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-004    | Oui             |
+| ACC-FIX-04  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-005    | Oui             |
+| ACC-FIX-05  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-020    | Oui             |
+| ACC-FIX-06  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-023    | Oui             |
+| ACC-PAR-01  | Poste fixe partagé | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-PAR-02  | Poste fixe partagé | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-POR-01  | Portable           | ACC              | Accueil     | Individuel | EMP-003    | Oui             |
+| ACC-POR-02  | Portable           | ACC              | Accueil     | Individuel | EMP-006    | Oui             |
+| ACC-POR-03  | Portable           | ACC              | Accueil     | Individuel | EMP-026    | Oui             |
+| ACC-IMP-01  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-IMP-02  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-IMP-03  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+ANIMATION (13 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ANI-FIX-01  | Poste fixe         | ANI              | Animation   | Individuel | EMP-007    | Oui             |
+| ANI-FIX-02  | Poste fixe         | ANI              | Animation   | Individuel | EMP-011    | Oui             |
+| ANI-FIX-03  | Poste fixe         | ANI              | Animation   | Individuel | EMP-012    | Oui             |
+| ANI-PAR-01  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-02  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-03  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-04  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-POR-01  | Portable           | ANI              | Animation   | Individuel | EMP-008    | Oui             |
+| ANI-POR-02  | Portable           | ANI              | Animation   | Individuel | EMP-009    | Oui             |
+| ANI-POR-03  | Portable           | ANI              | Animation   | Individuel | EMP-010    | Oui             |
+| ANI-POR-04  | Portable           | ANI              | Animation   | Individuel | EMP-013    | Oui             |
+| ANI-IMP-01  | Imprimante réseau  | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-IMP-02  | Imprimante réseau  | ANI              | Animation   | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+PRÉPARATION (12 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| PRE-FIX-01  | Poste fixe         | PRE              | Préparation | Individuel | EMP-015    | Oui             |
+| PRE-FIX-02  | Poste fixe         | PRE              | Préparation | Individuel | EMP-017    | Oui             |
+| PRE-FIX-03  | Poste fixe         | PRE              | Préparation | Individuel | EMP-018    | Oui             |
+| PRE-FIX-04  | Poste fixe         | PRE              | Préparation | Individuel | EMP-022    | Oui             |
+| PRE-FIX-05  | Poste fixe         | PRE              | Préparation | Individuel | EMP-025    | Oui             |
+| PRE-PAR-01  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-PAR-02  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-PAR-03  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-POR-01  | Portable           | PRE              | Préparation | Individuel | EMP-016    | Oui             |
+| PRE-POR-02  | Portable           | PRE              | Préparation | Individuel | EMP-019    | Oui             |
+| PRE-IMP-01  | Imprimante réseau  | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-IMP-02  | Imprimante réseau  | PRE              | Préparation | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+Légende :
+  - ACC : Accueil
+  - ANI : Animation
+  - PRE : Préparation
+  - —   : Aucun employé attribué (matériel partagé)
+
+
+On part du réseau 192.168.0.0
+
+VLAN 10 /29 255.255.255.248:
+ip passerelle: 192.168.10.1
+ip du serveur linux: 192.168.10.2
+ip du serveur windows: 192.168.10.3
+
+VLAN 20 /27 255.255.255.224:
+ip passerelle: 192.168.20.1
+ip imprimantes: 192.168.20.2 - 192.168.20.4
+plage ip des clients: 192.168.20.10 - 192.168.20.30
+
+VLAN 30 /27 255.255.255.224: 
+ip passerelle: 192.168.30.1
+ip imprimantes: 192.168.30.2 - 192.168.30.3
+plage ip clients: 192.168.30.10 - 192.168.30.30
+
+VLAN 40 /27 255.255.255.224:
+ip passerelle: 192.168.40.1
+ip imprimantes: 192.168.40.2 - 192.168.40.3
+plage ip clients: 192.168.40.10 - 192.168.40.30
+
+
+
+'Assistant':
+Cette fois, ton plan d'adressage est cohérent : l'erreur du VLAN 40 est corrigée (plage clients en .10 à .30, sans chevauchement avec les imprimantes en .2 et .3). Les masques /27 correspondent bien à 255.255.255.224, le 3e octet suit le numéro de VLAN, et les trois départements sont homogènes.
+
+Il reste trois détails optionnels, qui ne bloquent rien :
+
+VLAN 10 en /29 : 5 hôtes utilisables pour 2 serveurs, donc ça passe, mais un /28 (255.255.255.240) te laisserait de la place pour un futur serveur, un NAS ou une sauvegarde.
+Section 3 du début : les mentions « (static) » et « matériels static » datent de l'ancienne version. Tu peux les remplacer par « 11 postes, 3 imprimantes » (idem pour les deux autres départements).
+Point 1 : « 40 aine d'hôtes » pourrait devenir « 32 hôtes en DHCP + 7 imprimantes en IP fixe ».
+
+
+
+"Utilisateur":
+traduit moi ces commandes cisco en commande alcatel6450
+
+==============================================================================
+ MEMO GENERAL DES COMMANDES CISCO IOS (switch / routeur)
+==============================================================================
+Notation : <valeur> = a remplacer. [option] = facultatif.
+Le prompt indique le mode : Sw> / Sw# / Sw(config)# / Sw(config-if)# ...
+
+------------------------------------------------------------------------------
+ 1. MODES ET NAVIGATION
+------------------------------------------------------------------------------
+enable                          Mode utilisateur -> privilegie (#)
+disable                         Retour au mode utilisateur
+configure terminal  (conf t)    Mode de configuration globale
+interface <type><n/n>           Mode interface          ex : interface g0/1
+interface range <type><n/n-n>   Plusieurs interfaces    ex : interface range f0/1-10
+line console 0                  Mode ligne console
+line vty 0 15                   Mode ligne acces distant (telnet/ssh)
+vlan <id>                       Mode configuration d'un VLAN
+exit                            Remonte d'un niveau
+end  (ou Ctrl+Z)                Retour direct au mode privilegie
+no <commande>                   Annule/desactive une commande
+?                               Aide ; "show ?" liste les options ; "s?" liste les commandes en "s"
+Tab                             Auto-completion
+fleches haut/bas (Ctrl+P/N)     Historique des commandes
+Ctrl+A / Ctrl+E                 Debut / fin de ligne
+Ctrl+C                          Interrompt la commande en cours
+Ctrl+Shift+6                    Interrompt un ping / traceroute
+reload                          Redemarre l'equipement
+terminal length 0               Affiche tout sans pagination (--More--)
+
+------------------------------------------------------------------------------
+ 2. CONFIGURATION DE BASE
+------------------------------------------------------------------------------
+hostname <nom>                          Nom de l'equipement
+no ip domain-lookup                     Desactive la resolution DNS des fautes de frappe
+banner motd #<message>#                 Banniere d'avertissement a la connexion
+clock set <hh:mm:ss> <jour> <mois> <annee>   (en mode #)
+service timestamps log datetime         Horodate les logs
+
+------------------------------------------------------------------------------
+ 3. MOTS DE PASSE ET SECURITE
+------------------------------------------------------------------------------
+enable secret <mdp>                     Mot de passe du mode privilegie (hache, a privilegier)
+enable password <mdp>                   Idem mais en clair (a eviter)
+
+line console 0
+ password <mdp>
+ login                                  Demande le mot de passe a la connexion console
+ logging synchronous                    Evite que les logs coupent la saisie
+ exec-timeout <min> <sec>               Deconnexion apres inactivite
+
+line vty 0 15
+ password <mdp>
+ login                                  Mot de passe de ligne
+ (ou)  login local                      Utilise les utilisateurs locaux
+ transport input ssh                    Autorise uniquement SSH (refuse telnet)
+ transport input telnet ssh             Autorise telnet et SSH
+
+username <nom> secret <mdp>             Cree un utilisateur local
+service password-encryption             Chiffre les mots de passe en clair
+security passwords min-length <n>       Longueur minimale des mots de passe
+login block-for <sec> attempts <n> within <sec>
+                                        Bloque les connexions apres n echecs
+
+------------------------------------------------------------------------------
+ 4. SSH
+------------------------------------------------------------------------------
+hostname <nom>                          (requis)
+ip domain-name <domaine>                (requis)
+crypto key generate rsa [modulus 1024]  Genere les cles RSA
+username <nom> secret <mdp>
+ip ssh version 2
+line vty 0 15
+ transport input ssh
+ login local
+ssh -l <utilisateur> <ip>               Se connecter en SSH depuis un equipement
+show ip ssh                             Etat/version SSH
+show ssh                                Sessions SSH actives
+crypto key zeroize rsa                  Supprime les cles RSA
+
+------------------------------------------------------------------------------
+ 5. INTERFACES (switch ou routeur)
+------------------------------------------------------------------------------
+interface <type><n/n>
+ description <texte>                    Description
+ ip address <ip> <masque>               Adresse IPv4
+ ip address dhcp                        IPv4 par DHCP
+ ipv6 address <adresse>/<prefixe>       Adresse IPv6
+ ipv6 address <fe80::x> link-local      Adresse link-local manuelle
+ no shutdown                            Active l'interface
+ shutdown                               Desactive l'interface
+ speed {10 | 100 | 1000 | auto}         Vitesse
+ duplex {half | full | auto}            Duplex
+ mdix auto                              Detection automatique du type de cable
+ bandwidth <kbit/s>                     Bande passante (informatif, pour les calculs de metrique)
+
+ipv6 unicast-routing                    (routeur) Active le routage IPv6 (mode global)
+
+------------------------------------------------------------------------------
+ 6. SWITCH : GESTION A DISTANCE (SVI)
+------------------------------------------------------------------------------
+interface vlan <id>
+ ip address <ip> <masque>
+ no shutdown
+ip default-gateway <ip passerelle>      Passerelle du switch (mode global)
+
+------------------------------------------------------------------------------
+ 7. VLAN ET TRUNK
+------------------------------------------------------------------------------
+vlan <id>
+ name <nom>                             Cree/nomme un VLAN
+
+interface <type><n/n>                   (ou interface range ...)
+ switchport mode access                 Port d'acces
+ switchport access vlan <id>            Affecte le port au VLAN
+ no switchport access vlan              Remet dans le VLAN 1
+ switchport mode trunk                  Port trunk
+ switchport trunk encapsulation dot1q   (si le modele le demande, avant mode trunk)
+ switchport trunk native vlan <id>      VLAN natif
+ switchport trunk allowed vlan <liste>  VLAN autorises (ex : 10,20,99)
+ switchport voice vlan <id>             VLAN voix
+
+no vlan <id>                            Supprime un VLAN
+delete flash:vlan.dat                   Supprime tous les VLAN (puis reload)
+
+------------------------------------------------------------------------------
+ 8. ROUTAGE
+------------------------------------------------------------------------------
+ip route <reseau> <masque> <next-hop | interface>     Route statique IPv4
+ip route 0.0.0.0 0.0.0.0 <next-hop>                   Route par defaut
+ipv6 route <prefixe>/<n> <next-hop | interface>       Route statique IPv6
+ipv6 route ::/0 <next-hop>                            Route par defaut IPv6
+ip routing                              (switch L3) Active le routage IPv4
+
+Routage inter-VLAN (router-on-a-stick) :
+interface <type><n/n>.<id>
+ encapsulation dot1q <id vlan>
+ ip address <ip> <masque>
+
+------------------------------------------------------------------------------
+ 9. SAUVEGARDE ET REMISE A ZERO
+------------------------------------------------------------------------------
+copy running-config startup-config      Sauvegarde la config (ou : write memory / wr)
+copy running-config tftp:               Sauvegarde sur serveur TFTP
+copy tftp: running-config               Restaure depuis TFTP
+erase startup-config                    Efface la config sauvegardee
+reload                                  Redemarre (apres erase = config vierge)
+show running-config | include <texte>   Filtre l'affichage
+show running-config | section <texte>   Affiche une section
+show running-config | begin <texte>     Affiche a partir de <texte>
+show running-config | exclude <texte>   Masque les lignes contenant <texte>
+
+------------------------------------------------------------------------------
+ 10. COMMANDES SHOW (VERIFICATION)
+------------------------------------------------------------------------------
+-- Equipement --
+show running-config             Config active (RAM)
+show startup-config             Config sauvegardee (NVRAM)
+show version                    IOS, modele, uptime, MAC, nombre d'interfaces
+show flash:                     Fichiers en flash (image IOS)
+show history                    Historique des commandes
+show clock                      Heure
+show users                      Utilisateurs connectes
+show inventory                  Materiel
+
+-- Interfaces --
+show ip interface brief         Resume IPv4 : IP, status, protocol
+show ipv6 interface brief       Resume IPv6
+show interfaces                 Detail de toutes les interfaces
+show interfaces <type><n/n>     Detail d'une interface
+show interfaces status          (switch) Resume des ports (vitesse, duplex, VLAN)
+show ip interface <type><n/n>   Details IPv4 d'une interface
+show protocols                  Protocoles de couche 3 par interface
+
+-- Layer 2 / switch --
+show mac address-table          Table d'adresses MAC
+show vlan brief                 VLAN et ports associes
+show vlan id <id>               Detail d'un VLAN
+show interfaces trunk           Ports trunk, VLAN natif/autorises
+show interfaces <type><n/n> switchport   Mode et VLAN d'un port
+show spanning-tree              Etat STP
+
+-- Layer 3 / routeur --
+show ip route                   Table de routage IPv4
+show ip route connected         Seulement les reseaux directement connectes
+show ip route static
+show ipv6 route                 Table de routage IPv6
+show arp                        Table ARP
+
+-- Voisins --
+show cdp neighbors [detail]     Voisins Cisco (CDP)
+show lldp neighbors [detail]    Voisins (LLDP)
+
+-- Services --
+show ip ssh / show ssh          Etat SSH
+show ip dhcp binding            Baux DHCP
+show ip dhcp pool               Pools DHCP
+
+Codes de la table de routage : C = connecte, L = adresse locale, S = statique,
+S* = route statique par defaut, O = OSPF, R = RIP.
+
+Lecture de "show ip interface brief" :
+   up / up                      OK
+   up / down                    Probleme couche 2 (cable, encapsulation, voisin)
+   down / down                  Pas de cable ou equipement distant eteint
+   administratively down        Interface arretee -> faire "no shutdown"
+
+------------------------------------------------------------------------------
+ 11. TESTS ET DIAGNOSTIC
+------------------------------------------------------------------------------
+ping <ip>                       Test de connectivite
+ping <ip> repeat <n>            Nombre de paquets
+traceroute <ip>                 Chemin suivi (tracert sur PC Windows)
+telnet <ip>                     Connexion telnet
+ssh -l <user> <ip>              Connexion SSH
+debug ...                       Diagnostic en temps reel (arret : undebug all)
+terminal monitor                Affiche les logs sur une session distante
+
+Symboles du ping : ! = reponse recue, . = timeout, U = destination inaccessible
+
+------------------------------------------------------------------------------
+ 12. COMMANDES SUR LES PC (Windows / Packet Tracer)
+------------------------------------------------------------------------------
+ipconfig                        Configuration IP
+ipconfig /all                   Detail (MAC, DNS, DHCP...)
+ipconfig /release  /renew       Libere / renouvelle le bail DHCP
+ping <ip | nom>                 Test de connectivite
+tracert <ip | nom>              Chemin suivi
+arp -a                          Table ARP
+nslookup <nom>                  Test DNS
+netstat                         Connexions reseau
+ssh -l <user> <ip>              Connexion SSH
+
+==============================================================================
+
+
+
+"Assistant":
+Je prépare l'équivalent de ton mémo pour l'OmniSwitch 6450 (AOS 6.x), avec la même structure.
+
+Voici ton mémo traduit pour l'Alcatel OmniSwitch 6450 : Commandes_Alcatel_OS6450.txt. Il garde les 12 sections du mémo Cisco, avec les équivalents en face de chaque commande et un exemple de configuration complète à la fin.
+
+Les principales différences avec Cisco :
+
+Pas de modes : il n'y a ni enable ni configure terminal. On tape tout directement, et exit ferme la session.
+Sauvegarde en deux temps : write memory puis copy working certified. Sans la seconde commande, le switch redémarre sur l'ancienne config certifiée.
+VLAN : pas de switchport mode. Un port est en untagged pour un VLAN d'accès, et en tagged pour un trunk (vlan 10 members port 1/24 tagged).
+Adresse IP : elle se met sur une interface IP liée à un VLAN (ip interface "Mgmt" address ... vlan 99), pas sur un port. Le routage inter-VLAN se fait donc sans router-on-a-stick.
+Voisins : CDP n'existe pas, on utilise show lldp remote-system.
+Ports : ils se notent slot/port, par exemple 1/24.
+
+Je n'ai pas pu tester ces commandes sur un switch. La syntaxe peut varier selon la version d'AOS 6.x, surtout pour la bannière, le client DHCP, le transfert TFTP, la pagination (more) et le filtrage (grep). En cas de doute, tape ? sur le switch ou consulte le AOS 6 CLI Reference Guide.
+
+==============================================================================
+ MEMO GENERAL DES COMMANDES ALCATEL-LUCENT OMNISWITCH 6450 (AOS 6.x)
+ Equivalences avec le memo Cisco IOS
+==============================================================================
+Notation : <valeur> = a remplacer. [option] = facultatif.
+Prompt : toujours  ->   (il n'y a PAS de modes Sw> / Sw# / Sw(config)#)
+
+DIFFERENCES FONDAMENTALES AVEC CISCO
+ - Pas de mode "enable" ni de "configure terminal" : on est directement en
+   mode privilegie, les commandes de config s'tapent a la racine.
+ - Les commandes sont appliquees immediatement (running), mais perdues au
+   reboot si on ne sauvegarde pas : "write memory" puis "copy working certified".
+ - Pas de "mode interface" : on tape tout sur une ligne
+       interfaces 1/1 speed 100
+ - Les ports se nomment <slot>/<port> : 1/1, 1/24, 2/5 (slot = numero dans le stack).
+ - Pas de "no shutdown" par defaut : les ports sont actifs d'origine.
+ - Pas de CDP : on utilise LLDP.
+ - Pas de "end" / "exit" pour changer de mode : "exit" = deconnexion de la session.
+ - Pas de ports routes : les adresses IP se mettent sur des interfaces IP
+   rattachees a un VLAN (comme des SVI Cisco).
+ - Identifiants par defaut : utilisateur  admin  /  mot de passe  switch
+ - Les fichiers de config : /flash/working/boot.cfg (en cours) et
+   /flash/certified/boot.cfg (certifie, utilise au demarrage normal).
+ - A verifier en cas de doute avec "?" (aide) et le "OmniSwitch AOS Release 6
+   CLI Reference Guide" : la syntaxe peut varier selon la version 6.x.
+
+------------------------------------------------------------------------------
+ 1. MODES ET NAVIGATION
+------------------------------------------------------------------------------
+Cisco                               Alcatel OS6450
+enable / disable                    (inexistant : deja en mode privilegie)
+configure terminal                  (inexistant : on configure directement)
+interface g0/1                      interfaces 1/1 <parametre>   (tout sur une ligne)
+interface range f0/1-10             interfaces 1/1-10 <parametre>
+line console 0 / line vty 0 15      (pas de modes ligne : voir parties 3 et 4)
+vlan <id>                           vlan <id> [name "<nom>"]
+exit                                exit  ou  logout  = DECONNEXION de la session
+end (Ctrl+Z)                        (inutile)
+no <commande>                       no <commande>              (identique)
+?                                   ?                          (identique, aide contextuelle)
+Tab                                 Tab                        (auto-completion)
+fleches haut/bas                    fleches haut/bas
+                                    history          Affiche l'historique
+                                    !!               Rappelle la derniere commande (selon version)
+Ctrl+C                              Ctrl+C                     Interrompt la commande
+reload                              reload from working no rollback-timeout
+                                    (redemarre sur la config /flash/working)
+                                    reload from certified no rollback-timeout
+terminal length 0                   more size 0  (ou  no more)   Supprime la pagination
+                                    more size <n>               Nombre de lignes par page
+
+------------------------------------------------------------------------------
+ 2. CONFIGURATION DE BASE
+------------------------------------------------------------------------------
+hostname <nom>                      system name <nom>
+                                    system contact "<texte>"
+                                    system location "<texte>"
+no ip domain-lookup                 no ip domain-lookup
+banner motd #<message>#             session banner cli <fichier>
+                                    (la banniere est lue depuis un fichier, ex :
+                                     /flash/switch/banner.txt - a creer au prealable)
+clock set hh:mm:ss <jour> <mois> <annee>
+                                    system date <mm/jj/aaaa>
+                                    system time <hh:mm:ss>
+                                    system timezone <zone>      ex : CET
+                                    system daylight-savings-time enable
+service timestamps log datetime     (les logs sont horodates par defaut)
+(prompt)                            session prompt default "<texte>"
+
+------------------------------------------------------------------------------
+ 3. MOTS DE PASSE ET SECURITE
+------------------------------------------------------------------------------
+enable secret <mdp>                 (inexistant : pas de mode enable)
+enable password <mdp>               (inexistant)
+
+line console 0 / password / login   user <nom> password <mdp> read-write all
+                                    aaa authentication console local
+                                    (l'acces console demande alors un utilisateur
+                                     local ; "login" par defaut sur admin/switch)
+
+line vty 0 15 / login local         aaa authentication telnet local
+                                    aaa authentication ssh local
+                                    aaa authentication default local
+transport input ssh                 no ip service telnet       (desactive telnet)
+                                    ip service ssh             (active SSH)
+transport input telnet ssh          ip service telnet  +  ip service ssh
+
+username <nom> secret <mdp>         user <nom> password <mdp> read-write all
+                                    user <nom> password <mdp> read-only all    (lecture seule)
+                                    user <nom> password <mdp> read-write all   (droits complets)
+                                    no user <nom>              Supprime l'utilisateur
+                                    password                   Change son propre mot de passe
+service password-encryption         (les mots de passe sont stockes haches d'office)
+security passwords min-length <n>   user password-size min <n>
+                                    user password-policy ...   (complexite : majuscules, chiffres...)
+login block-for <sec> attempts <n> within <sec>
+                                    user lockout-threshold <n>       Nb d'echecs avant blocage
+                                    user lockout-window <min>        Fenetre de comptage
+                                    user lockout-duration <min>      Duree du blocage
+exec-timeout <min> <sec>            session cli timeout <minutes>
+logging synchronous                 (pas d'equivalent)
+                                    session login-attempt <n>        Essais de connexion autorises
+                                    session login-timeout <sec>      Delai pour se connecter
+                                    show user                        Liste les utilisateurs
+                                    show ip service                  Services actifs (telnet, ssh...)
+
+------------------------------------------------------------------------------
+ 4. SSH
+------------------------------------------------------------------------------
+Cisco : hostname + ip domain-name + crypto key generate rsa + username + ssh v2
+Alcatel : les cles SSH sont generees automatiquement au premier demarrage,
+          pas de nom de domaine requis.
+
+user <nom> password <mdp> read-write all       Cree l'utilisateur
+aaa authentication ssh local                   Authentification SSH par comptes locaux
+ip service ssh                                 Active SSH (actif par defaut)
+no ip service telnet                           Interdit telnet
+ssh <ip>                                       Se connecter en SSH depuis le switch
+show ssh config                                Etat / configuration SSH
+show ip service                                Services IP actifs
+(crypto key zeroize rsa)                       (pas d'equivalent direct courant)
+
+------------------------------------------------------------------------------
+ 5. INTERFACES (ports physiques)
+------------------------------------------------------------------------------
+interface <type><n/n>               interfaces <slot/port> <parametre>
+ description <texte>                interfaces 1/1 alias "<texte>"
+ no shutdown                        interfaces 1/1 admin-state enable
+ shutdown                           interfaces 1/1 admin-state disable
+ speed {10|100|1000|auto}           interfaces 1/1 speed {auto|10|100|1000}
+ duplex {half|full|auto}            interfaces 1/1 duplex {auto|half|full}
+                                    interfaces 1/1 autoneg {enable|disable}
+ mdix auto                          (automatique d'origine sur les ports cuivre)
+ bandwidth <kbit/s>                 (pas d'equivalent)
+Plusieurs ports a la fois :         interfaces 1/1-10 admin-state disable
+                                    interfaces 1/1-5 alias "postes"
+
+ip address <ip> <masque>            ip interface "<nom>" address <ip> mask <masque> vlan <id>
+ (adresse sur port/SVI)             ex : ip interface "Mgmt" address 192.168.1.10 mask 255.255.255.0 vlan 1
+ip address dhcp                     ip interface dhcp-client vlan <id>       (client DHCP, selon version)
+ipv6 address <adr>/<prefixe>        ipv6 interface "<nom>" vlan <id>
+                                    ipv6 address <adr>/<prefixe> "<nom>"
+ipv6 unicast-routing                (pas necessaire : voir partie 8)
+no ip address / suppression         no ip interface "<nom>"
+
+Les interfaces IP sont toujours liees a un VLAN : il n'y a pas d'adresse IP
+directement sur un port physique.
+
+------------------------------------------------------------------------------
+ 6. SWITCH : GESTION A DISTANCE (equivalent des SVI)
+------------------------------------------------------------------------------
+interface vlan <id>                 ip interface "Mgmt" address <ip> mask <masque> vlan <id>
+ ip address <ip> <masque>
+ no shutdown                        (actif d'origine ; au besoin : ip interface "Mgmt" ... )
+ip default-gateway <ip>             ip static-route 0.0.0.0 mask 0.0.0.0 gateway <ip>
+                                    (ecriture courte possible : ip static-route 0.0.0.0/0 gateway <ip>)
+
+Exemple complet de gestion a distance :
+  vlan 99 name "Gestion"
+  ip interface "Mgmt" address 192.168.99.10 mask 255.255.255.0 vlan 99
+  ip static-route 0.0.0.0 mask 0.0.0.0 gateway 192.168.99.1
+  vlan 99 members port 1/24 untagged
+
+------------------------------------------------------------------------------
+ 7. VLAN ET TRUNK
+------------------------------------------------------------------------------
+Cisco                                   Alcatel OS6450
+vlan <id> / name <nom>                  vlan <id> name "<nom>"
+                                        vlan <id> admin-state enable     (actif par defaut)
+
+interface ... / switchport mode access  (pas de notion de mode : on affecte le port)
+ switchport access vlan <id>            vlan <id> members port 1/5 untagged
+                                        (ou : vlan <id> port default 1/5)
+ plusieurs ports                        vlan <id> members port 1/1-10 untagged
+ no switchport access vlan              vlan 1 members port 1/5 untagged   (retour VLAN 1)
+                                        no vlan <id> members port 1/5      (retire le port)
+
+ switchport mode trunk                  vlan <id> members port 1/24 tagged
+ switchport trunk encapsulation dot1q   (inutile : 802.1Q uniquement)
+ switchport trunk native vlan <id>      vlan <id> members port 1/24 untagged
+                                        (le VLAN untagged du port = VLAN natif)
+ switchport trunk allowed vlan 10,20,99 vlan 10 members port 1/24 tagged
+                                        vlan 20 members port 1/24 tagged
+                                        vlan 99 members port 1/24 tagged
+                                        (un trunk transporte seulement les VLAN
+                                         pour lesquels le port est declare "tagged")
+ switchport voice vlan <id>             (pas d'equivalent direct : VLAN tagged + LLDP-MED)
+
+no vlan <id>                            no vlan <id>
+delete flash:vlan.dat                   (pas d'equivalent : supprimer chaque VLAN avec
+                                         "no vlan <id>", ou remise a zero de la config,
+                                         voir partie 9)
+
+Le VLAN 1 est le VLAN par defaut : tous les ports y sont au demarrage et il
+ne peut pas etre supprime.
+
+------------------------------------------------------------------------------
+ 8. ROUTAGE
+------------------------------------------------------------------------------
+ip route <reseau> <masque> <next-hop>   ip static-route <reseau> mask <masque> gateway <next-hop> [metric <n>]
+                                        ex : ip static-route 10.0.0.0 mask 255.0.0.0 gateway 192.168.1.1
+ip route 0.0.0.0 0.0.0.0 <next-hop>     ip static-route 0.0.0.0 mask 0.0.0.0 gateway <next-hop>
+(supprimer)                             no ip static-route <reseau> mask <masque> gateway <next-hop>
+ipv6 route <prefixe>/<n> <next-hop>     ipv6 static-route <prefixe>/<n> gateway <next-hop>
+ipv6 route ::/0 <next-hop>              ipv6 static-route ::/0 gateway <next-hop>
+ip routing                              ip routing           (actif par defaut sur OS6450)
+                                        no ip routing        (le desactive)
+
+Routage inter-VLAN :
+Cisco : router-on-a-stick (sous-interfaces .id + encapsulation dot1q)
+Alcatel : le switch route directement. Il suffit de creer une interface IP par VLAN :
+    vlan 10 name "Compta"
+    vlan 20 name "RH"
+    ip interface "VLAN10" address 192.168.10.1 mask 255.255.255.0 vlan 10
+    ip interface "VLAN20" address 192.168.20.1 mask 255.255.255.0 vlan 20
+Les PC de chaque VLAN utilisent alors cette adresse comme passerelle.
+(Remarque : l'OS6450 est un switch L2+ : routage statique et RIP, pas OSPF.)
+
+------------------------------------------------------------------------------
+ 9. SAUVEGARDE ET REMISE A ZERO
+------------------------------------------------------------------------------
+copy running-config startup-config      write memory            Sauve dans /flash/working
+  (ou write memory / wr)                copy working certified  Certifie : sera utilise au boot
+                                        (a faire apres write memory, sinon au
+                                         redemarrage "certified" l'emporte)
+                                        copy running working    Variante de sauvegarde
+                                        write memory flash-synchro   (stack : synchronise tous les elements)
+(sauvegarde texte de la config)         configuration snapshot all <fichier>
+                                        ex : configuration snapshot all backup.cfg
+                                        configuration apply <fichier>   Rejoue un fichier de config
+copy running-config tftp:               puis envoi du fichier : ftp / sftp / scp
+copy tftp: running-config               (ou la commande "tftp" selon version, a verifier avec "?")
+erase startup-config                    rm /flash/working/boot.cfg
+reload (apres erase = config vierge)    reload working no rollback-timeout
+                                        (pour revenir a la config certifiee :
+                                         reload from certified no rollback-timeout)
+show running-config | include <texte>   show configuration snapshot | grep <texte>
+show running-config | section <texte>   show configuration snapshot <domaine>   ex : vlan, ip, aaa
+show running-config | begin <texte>     (pas d'equivalent)
+show running-config | exclude <texte>   show configuration snapshot | grep -v <texte>   (selon version)
+
+------------------------------------------------------------------------------
+ 10. COMMANDES SHOW (VERIFICATION)
+------------------------------------------------------------------------------
+-- Equipement --
+show running-config             show configuration snapshot      Config active (RAM)
+show startup-config             view /flash/working/boot.cfg     Config sauvegardee
+                                view /flash/certified/boot.cfg   Config certifiee
+                                show configuration status        Compare running / working / certified
+show version                    show microcode                   Version AOS
+                                show system                      Nom, uptime, description, contact...
+                                show chassis                     Infos materiel (MAC, numero de serie...)
+show flash:                     ls /flash   ou   ls /flash/working   ou   ls /flash/certified
+show history                    history
+show clock                      system date  /  system time   (ou  show system)
+show users                      who                              Sessions connectees
+                                show user                        Comptes locaux
+show inventory                  show hardware-info
+                                show module
+                                show stack topology              (en cas de stack)
+                                show running-directory           Repertoire de demarrage actif
+
+-- Interfaces --
+show ip interface brief         show ip interface                Interfaces IP : adresse, masque, statut
+show ipv6 interface brief       show ipv6 interface
+show interfaces                 show interfaces                  Detail de tous les ports
+show interfaces <type><n/n>     show interfaces 1/1              Detail d'un port
+show interfaces status          show interfaces status           Resume : vitesse, duplex, etat
+                                show interfaces 1/1 counters     Compteurs (trames, erreurs)
+                                show interfaces 1/1 capability   Capacites du port
+show ip interface <type><n/n>   show ip interface <nom>          Detail d'une interface IP
+show protocols                  show ip protocols
+
+-- Layer 2 / switch --
+show mac address-table          show mac-learning                Table MAC
+                                show mac-learning port 1/5       Pour un port
+                                show mac-learning vlan 10        Pour un VLAN
+show vlan brief                 show vlan                        Liste des VLAN
+show vlan id <id>               show vlan <id>
+                                show vlan members                VLAN et ports associes
+                                show vlan members port 1/24      VLAN d'un port
+show interfaces trunk           show 802.1q 1/24                 Etat tagging/trunk d'un port
+                                show vlan members
+show interfaces <n/n> switchport  show vlan members port <n/n>
+show spanning-tree              show spanning-tree               Etat STP
+                                show spanning-tree ports
+
+-- Layer 3 / routeur --
+show ip route                   show ip routes                   Table de routage IPv4 (pluriel !)
+show ip route connected         show ip routes                   (les routes connectees y figurent)
+show ip route static            show ip routes  /  show ip router database
+show ipv6 route                 show ipv6 routes
+show arp                        show arp
+
+-- Voisins --
+show cdp neighbors              (CDP n'existe pas sur Alcatel)
+show lldp neighbors [detail]    show lldp remote-system          Voisins LLDP
+                                show lldp 1/1 remote-system      Voisin sur un port
+                                show amap                        Voisins Alcatel (protocole AMAP)
+
+-- Services --
+show ip ssh / show ssh          show ssh config
+                                show ip service
+show ip dhcp binding            (l'OS6450 n'a pas de serveur DHCP complet integre :
+show ip dhcp pool                relais DHCP seulement :)
+                                ip helper address <ip du serveur DHCP>
+                                show ip helper
+
+Lecture des etats (show interfaces status / show ip interface) :
+   Up                           OK
+   Down                         Pas de cable ou equipement distant eteint
+   Disabled / admin-state       Port desactive -> interfaces 1/1 admin-state enable
+
+Codes de la table de routage (show ip routes) : Protocol LOCAL = connecte,
+STATIC = statique, RIP = RIP. Route par defaut : 0.0.0.0/0.
+
+------------------------------------------------------------------------------
+ 11. TESTS ET DIAGNOSTIC
+------------------------------------------------------------------------------
+ping <ip>                       ping <ip>
+ping <ip> repeat <n>            ping <ip> count <n>
+traceroute <ip>                 traceroute <ip>
+telnet <ip>                     telnet <ip>
+ssh -l <user> <ip>              ssh <ip>     (le login est demande ensuite)
+debug ... / undebug all         (commandes "debug" differentes sous AOS ; reserve au support)
+terminal monitor                swlog output console         Logs sur la console
+                                show log swlog               Affiche le journal du switch
+                                swlog console level <niveau>
+
+Symboles du ping : ! / . / U sont remplaces par un affichage texte
+("host is alive" / "no answer from <ip>").
+
+------------------------------------------------------------------------------
+ 12. COMMANDES SUR LES PC (Windows / Packet Tracer)
+------------------------------------------------------------------------------
+IDENTIQUES : ipconfig, ipconfig /all, ping, tracert, arp -a, nslookup, netstat...
+(ces commandes ne dependent pas du fabricant du switch)
+
+==============================================================================
+ EXEMPLE : CONFIGURATION DE BASE COMPLETE
+==============================================================================
+Cisco                                    Alcatel OS6450
+hostname SW1                             system name SW1
+vlan 10 / name Compta                    vlan 10 name "Compta"
+vlan 20 / name RH                        vlan 20 name "RH"
+interface range f0/1-5                   vlan 10 members port 1/1-5 untagged
+ switchport mode access
+ switchport access vlan 10
+interface range f0/6-10                  vlan 20 members port 1/6-10 untagged
+ switchport mode access
+ switchport access vlan 20
+interface g0/1                           vlan 10 members port 1/24 tagged
+ switchport mode trunk                   vlan 20 members port 1/24 tagged
+ switchport trunk allowed vlan 10,20
+interface vlan 99                        vlan 99 name "Gestion"
+ ip address 192.168.99.2 255.255.255.0   ip interface "Mgmt" address 192.168.99.2 mask 255.255.255.0 vlan 99
+ip default-gateway 192.168.99.1          ip static-route 0.0.0.0 mask 0.0.0.0 gateway 192.168.99.1
+username admin secret cisco              user admin password alcatel123
+line vty 0 15 / login local              aaa authentication ssh local
+ transport input ssh                     no ip service telnet
+copy run start                           write memory
+                                         copy working certified
+==============================================================================
+
+
+
+"Utilisateur":
+projet interdiciplinaire. on a un serveur windows avec dhcp dns et ad, un serveur linux qui héberge un site et un switch alcatel 6450 et enfin des pc qui se connecte pour avoir une ip via dhcp. J'ai fait plusieurs vlan et j'ai fait des scopes sur windows serveur pour le dhcp. ce que j'aimerais c'est que chaque interface du switch associer a un vlan renvoie sur la range d'ip dhcp que donne le serveur
+
+
+
+"Assistant":
+Ce qu'il te manque : le DHCP relay (ip helper)
+
+Tes PC et ton serveur DHCP sont dans des VLAN (donc des sous-réseaux) différents. Or un broadcast DHCP ne traverse pas un routeur. Le switch doit donc relayer les requêtes vers le serveur Windows, qui choisit le scope selon l'IP de l'interface VLAN du switch.
+
+Sur ta capture, vlan20, vlan30 et vlan40 sont DOWN. Une interface VLAN ne passe UP que si au moins un port actif est membre du VLAN. Il faut donc d'abord affecter des ports.
+
+1. Affecter les ports aux VLAN (AOS 6.x, OmniSwitch 6450)
+vlan 20 members port 1/2 untagged
+vlan 30 members port 1/3 untagged
+vlan 40 members port 1/4 untagged
+
+Si la commande n'est pas reconnue sur ta version, utilise l'ancienne syntaxe : vlan port default 20 après vlan port 1/2 (ou vlan 20 port default 1/2 selon la release). Vérifie avec show vlan members.
+
+2. Aligner les interfaces VLAN avec tes scopes
+
+Le masque de l'interface doit correspondre à celui du scope. Ton vlan10 est en /29 (255.255.255.248), soit seulement 6 hôtes, alors que les autres sont en /27. C'est sans doute une erreur, à adapter à tes scopes :
+
+ip interface vlan10 address 192.168.10.1 mask 255.255.255.0 vlan 10
+ip interface vlan20 address 192.168.20.1 mask 255.255.255.0 vlan 20
+ip interface vlan30 address 192.168.30.1 mask 255.255.255.0 vlan 30
+ip interface vlan40 address 192.168.40.1 mask 255.255.255.0 vlan 40
+
+Si les interfaces existent déjà, supprime-les d'abord avec no ip interface vlan20, puis recrée-les.
+
+3. Activer le relais DHCP
+
+Remplace 192.168.10.10 par l'IP réelle de ton serveur Windows :
+
+ip helper address 192.168.10.10
+ip helper standard
+
+Avec standard, le relais s'applique à tous les VLAN routés. Si tu préfères le faire VLAN par VLAN :
+
+ip helper per-vlan-only
+ip helper address 192.168.10.10 vlan 20
+ip helper address 192.168.10.10 vlan 30
+ip helper address 192.168.10.10 vlan 40
+
+Sauvegarde ensuite :
+
+write memory
+copy working certified
+4. Côté Windows Server
+Un scope par VLAN, avec le même réseau que l'interface du switch (ex. 192.168.20.0/24 pour vlan20). Le serveur identifie le scope grâce à l'adresse de l'interface qui relaie (le champ giaddr).
+Exclure l'IP de la passerelle (.1) de la plage distribuée.
+Options de scope : 003 Router = IP de l'interface VLAN (192.168.20.1), 006 DNS = IP du serveur Windows, 015 = ton domaine AD.
+Scopes activés, et serveur autorisé dans AD.
+Le serveur doit avoir pour passerelle l'IP de l'interface de son propre VLAN (ex. 192.168.10.1), pour pouvoir répondre vers les autres sous-réseaux.
+5. Vérifications
+show vlan members
+show ip interface
+show ip helper
+show ip routes
+
+Les interfaces vlan20/30/40 doivent passer en UP dès qu'un PC est branché sur le bon port. Le PC doit alors recevoir une IP de la bonne plage, avec le switch comme passerelle.
+
+Si tu me donnes tes scopes (réseaux, plages) et le port de chaque machine (serveur Windows, Linux, PC), je peux te écrire la configuration complète et cohérente.
+
+Ta version d'AOS (6.x sur le 6450) utilise l'ancienne syntaxe, sans le mot members. La commande est :
+
+vlan 20 port default 1/2
+
+Si le port 1/2 est déjà dans un autre VLAN, c'est la même commande : elle le déplace. Sinon, l'autre forme équivalente est :
+
+vlan port default 20
+
+mais celle-ci s'utilise dans le contexte du port (vlan port 1/2 d'abord), donc reste sur la première.
+
+Pour tes trois VLAN
+vlan 20 port default 1/2
+vlan 30 port default 1/3
+vlan 40 port default 1/4
+
+Adapte les numéros de ports à ton câblage réel.
+
+Vérification
+show vlan 20 members
+show vlan port
+
+Sur AOS 6, show vlan 20 members fonctionne (le mot members existe seulement pour l'affichage). Tu dois voir le port 1/2 en default / forwarding dans le VLAN 20.
+
+Remarques
+Les interfaces vlan20/30/40 ne passeront en UP que si un appareil est réellement branché et actif sur le port (lien up), pas juste configuré.
+Si le port doit transporter plusieurs VLAN (par exemple vers un autre switch), ce serait du tagged : vlan 20 802.1q 1/2. Pour des PC et des serveurs, port default (untagged) suffit.
+Pense au write memory puis copy working certified une fois tout validé.
+
+Le reste de la config (interfaces IP, ip helper) utilise la syntaxe AOS 6 classique, donc elle devrait passer telle quelle. Si une autre commande est refusée, envoie-moi l'erreur et je l'adapte.
+
+
+
+"Utilisateur":
+vlan 20 name "VLAN20"
+vlan 30 name "VLAN30"
+vlan 40 name "VLAN40"
+
+vlan 10 port default 1/1-4
+vlan 20 port default 1/5-21
+vlan 30 port default 1/22-38
+vlan 40 port default 1/39-48
+! si stack de 2 unités, les 7 ports restants du VLAN 40 :
+! vlan 40 port default 2/1-7
+
+ip interface "vlan10" address 192.168.10.1 mask 255.255.255.0 vlan 10
+ip interface "vlan20" address 192.168.20.1 mask 255.255.255.0 vlan 20
+ip interface "vlan30" address 192.168.30.1 mask 255.255.255.0 vlan 30
+ip interface "vlan40" address 192.168.40.1 mask 255.255.255.0 vlan 40
+
+ip helper address 192.168.10.10
+
+no vlan 100
+
+write memory
+copy running certified
+
+ca a déja ete fait
+
+
+
+"Assistant":
+Ok, alors la config switch est en place. Quelques points à vérifier avant de tester.
+
+1. Vérifier côté switch
+show vlan port
+show ip interface
+show ip helper
+show ip routes
+
+Les vlan20/30/40 doivent passer en UP et Forward = YES, avec le masque 255.255.255.0. Si vlan10 est encore en 255.255.255.248, ou si vlan100 apparaît encore, c'est que ip interface n'a pas écrasé l'ancienne config. Dans ce cas :
+
+no ip interface vlan10
+ip interface "vlan10" address 192.168.10.1 mask 255.255.255.0 vlan 10
+no ip interface vlan100
+
+Les interfaces ne passent UP que s'il y a un appareil branché et actif sur un port du VLAN. Il suffit d'un seul PC par VLAN pour le voir.
+
+2. Petites remarques sur ton script
+Pour sauvegarder, la commande classique sur AOS 6 est copy working certified. Si copy running certified a été acceptée sans erreur, c'est bon.
+Le commentaire sur le stack (2/1-7) n'a de sens que si tu as vraiment 2 unités. Sinon ignore-le.
+Le serveur Windows (192.168.10.10) doit être branché sur un port du VLAN 10 (1/1 à 1/4), avec 192.168.10.1 comme passerelle. Sans ça, il ne peut pas répondre aux relais des autres VLAN.
+3. Vérifier côté Windows Server
+
+Un scope par VLAN, avec ces réseaux et ces options :
+
+Scope	Plage conseillée	Option 003 (Router)
+192.168.20.0/24	.10 à .200	192.168.20.1
+192.168.30.0/24	.10 à .200	192.168.30.1
+192.168.40.0/24	.10 à .200	192.168.40.1
+
+N'oublie pas :
+
+les scopes activés et le serveur DHCP autorisé dans l'AD
+option 006 (DNS) = 192.168.10.10
+option 015 = ton domaine
+4. Test
+
+Branche un PC sur un port du VLAN 20 (1/5 à 1/21) en DHCP. Il doit recevoir une IP en 192.168.20.x avec la passerelle 192.168.20.1. Sur le serveur, le bail apparaît dans le scope 20.
+
+Si le PC reste en 169.254.x.x, envoie-moi le résultat de show ip interface, show ip helper et show vlan port, ainsi que la capture de tes scopes Windows, et je cherche où ça bloque.
+
+
+
+"Utilisateur":
+^
+ERROR: Invalid entry: "members"
+-> vlan 20 port default 1/2
+-> show vlan port
+ vlan   port     type      status
+------+-------+---------+-------------
+    1    1/47   default     inactive
+    1    1/48   default     inactive
+    1    1/49   default     inactive
+    1    1/50   default     inactive
+   10    1/1    default   forwarding
+   10    1/3    default     inactive
+   10    1/4    default     inactive
+   20    1/2    default     inactive
+   20    1/5    default     inactive
+   20    1/6    default     inactive
+   20    1/7    default     inactive
+   20    1/8    default     inactive
+   20    1/9    default     inactive
+   20    1/10   default     inactive
+   20    1/11   default     inactive
+   20    1/12   default     inactive
+   20    1/13   default     inactive
+   20    1/14   default     inactive
+   20    1/15   default     inactive
+   20    1/16   default     inactive
+   20    1/17   default     inactive
+   20    1/18   default     inactive
+   30    1/19   default     inactive
+   30    1/20   default     inactive
+   30    1/21   default     inactive
+   30    1/22   default     inactive
+   30    1/23   default     inactive
+   30    1/24   default     inactive
+   30    1/25   default     inactive
+   30    1/26   default     inactive
+   30    1/27   default     inactive
+   30    1/28   default     inactive
+   30    1/29   default     inactive
+   30    1/30   default     inactive
+   30    1/31   default     inactive
+   30    1/32   default     inactive
+   40    1/33   default     inactive
+   40    1/34   default     inactive
+   40    1/35   default     inactive
+   40    1/36   default     inactive
+   40    1/37   default     inactive
+   40    1/38   default     inactive
+   40    1/39   default     inactive
+   40    1/40   default     inactive
+   40    1/41   default     inactive
+   40    1/42   default     inactive
+   40    1/43   default     inactive
+   40    1/44   default     inactive
+   40    1/45   default     inactive
+   40    1/46   default     inactive
+
+->
+
+
+
+"Assistant":
+Tes captures montrent trois choses, dont deux sont à corriger.
+
+Ce qui est normal
+
+vlan20/30/40 en DOWN : sur show vlan port, tous les ports sont inactive, sauf 1/1 (VLAN 10). Aucun appareil n'est branché dans les VLAN 20, 30 et 40. Une interface VLAN ne monte que si un port du VLAN a un lien actif. Il suffit de brancher un PC pour la voir passer en UP.
+
+Ce qui ne va pas
+
+1. Le script n'a pas été appliqué.
+
+vlan10 est toujours en 255.255.255.248 (/29) et non 255.255.255.0.
+vlan20/30/40 sont en 255.255.255.224 (/27) et non /24.
+vlan100 existe toujours.
+
+2. Le relais DHCP pointe sur 192.168.10.3, pas 192.168.10.10. Avec un /29 sur le VLAN 10 (hôtes de .1 à .6), 192.168.10.10 n'est même pas dans le sous-réseau. Ton serveur Windows est donc probablement en 192.168.10.3. Vérifie avec ipconfig sur le serveur.
+
+3. Le masque de l'interface doit être identique à celui du scope Windows. Regarde le masque de tes scopes dans la console DHCP. Si c'est du /27, garde les interfaces en /27. Si c'est du /24, passe-les en /24.
+
+Corrections
+
+Exemple avec des scopes en /24 (remplace 255.255.255.0 par 255.255.255.224 si tes scopes sont en /27) :
+
+no ip interface vlan100
+no ip interface vlan20
+no ip interface vlan30
+no ip interface vlan40
+ip interface vlan20 address 192.168.20.1 mask 255.255.255.0 vlan 20
+ip interface vlan30 address 192.168.30.1 mask 255.255.255.0 vlan 30
+ip interface vlan40 address 192.168.40.1 mask 255.255.255.0 vlan 40
+
+Pour vlan10, le plus simple est de ne pas y toucher : c'est le VLAN serveur et un /29 suffit. Vérifie seulement que l'IP du serveur Windows est entre .2 et .6, avec 192.168.10.1 comme passerelle.
+
+Si le serveur n'est pas en .3, corrige le relais :
+
+ip helper no address 192.168.10.3
+ip helper address <IP réelle du serveur>
+
+Puis :
+
+write memory
+copy working certified
+Branchement
+
+Selon ton show vlan port :
+
+VLAN	Ports
+10	1/3, 1/4 (et 1/1, le seul actif pour l'instant)
+20	1/2, 1/5 à 1/18
+30	1/19 à 1/32
+40	1/33 à 1/46
+
+Le port 1/2 est maintenant dans le VLAN 20 (à cause de la commande d'exemple). Si ton serveur Windows ou Linux est branché dessus, remets-le dans le VLAN 10 avec vlan 10 port default 1/2.
+
+Test
+Branche un PC en DHCP sur un port du VLAN 20 (par exemple 1/5).
+show ip interface doit afficher vlan20 en UP et Forward = YES.
+Le PC doit recevoir une 192.168.20.x avec la passerelle 192.168.20.1.
+
+Si le PC reste en 169.254.x.x, envoie-moi la capture de tes scopes Windows (réseau et masque) et l'IP du serveur, et je regarde où ça bloque.
+
+
+
+"Utilisateur":
+ok la j'ai brancher le pc au switch sur le port 5 et puis ? il obtient comment son ip ?
+
+
+
+"Assistant":
+Maintenant que le PC est sur le port 5 (VLAN 20), il va obtenir son IP tout seul, sans rien configurer. Voici ce qui se passe, puis ce que tu dois vérifier.
+
+Ce qui se passe automatiquement
+Le PC démarre sa carte réseau en DHCP et envoie un broadcast (DHCP Discover) : « quelqu'un peut me donner une IP ? »
+Le port 5 est dans le VLAN 20, donc le broadcast arrive sur l'interface vlan20 du switch (192.168.20.1).
+Le switch ne peut pas laisser ce broadcast sortir du VLAN, mais grâce à ip helper address 192.168.10.3 il le transforme en message unicast vers le serveur Windows, en y ajoutant l'adresse 192.168.20.1.
+Windows voit 192.168.20.1, en déduit que le scope à utiliser est 192.168.20.0, et répond avec une offre (par exemple 192.168.20.10).
+Le switch renvoie cette réponse au PC, et le PC accepte l'IP (DHCP Request / Ack).
+Ce que tu dois faire maintenant
+
+Sur le PC (invite de commandes) :
+
+ipconfig /release
+ipconfig /renew
+ipconfig /all
+
+Résultat attendu :
+
+IP entre 192.168.20.10 et 192.168.20.30
+masque 255.255.255.224
+passerelle 192.168.20.1
+serveur DHCP 192.168.10.3
+DNS 192.168.10.3
+
+Sur le switch :
+
+show ip interface
+show vlan port
+
+vlan20 doit être en UP et Forward = YES, et le port 1/5 en forwarding dans le VLAN 20.
+
+Sur Windows Server, console DHCP : Scope Accueil, puis Address Leases. Le bail du PC doit y apparaître.
+
+Selon ce que tu obtiens
+Résultat sur le PC	Cause probable
+IP 192.168.20.10 à .30	Tout fonctionne
+169.254.x.x et vlan20 DOWN	Le PC n'est pas sur le bon port ou le lien est inactif
+169.254.x.x et vlan20 UP	Le relais n'atteint pas le serveur, vérifie ping 192.168.10.3 depuis le switch
+IP d'un autre réseau	Le PC est sur un autre port que celui que tu crois
+
+Le point qui a le plus de chances de bloquer est le ping 192.168.10.3 depuis le switch. S'il échoue, le Windows n'est pas joignable dans le VLAN 10, et le DHCP ne marchera pas tant que ce n'est pas réglé.
+
+Dis-moi ce que donne ipconfig /all sur le PC.
+
+
+
+"Utilisateur":
+Ok niquel ca marche.
+
+
+
+""

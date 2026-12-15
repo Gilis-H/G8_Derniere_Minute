@@ -1,0 +1,363 @@
+==============================================================================
+ MEMO GENERAL DES COMMANDES ALCATEL-LUCENT OMNISWITCH 6450 (AOS 6.x)
+ Equivalences avec le memo Cisco IOS
+==============================================================================
+Notation : <valeur> = a remplacer. [option] = facultatif.
+Prompt : toujours  ->   (il n'y a PAS de modes Sw> / Sw# / Sw(config)#)
+
+DIFFERENCES FONDAMENTALES AVEC CISCO
+ - Pas de mode "enable" ni de "configure terminal" : on est directement en
+   mode privilegie, les commandes de config s'tapent a la racine.
+ - Les commandes sont appliquees immediatement (running), mais perdues au
+   reboot si on ne sauvegarde pas : "write memory" puis "copy working certified".
+ - Pas de "mode interface" : on tape tout sur une ligne
+       interfaces 1/1 speed 100
+ - Les ports se nomment <slot>/<port> : 1/1, 1/24, 2/5 (slot = numero dans le stack).
+ - Pas de "no shutdown" par defaut : les ports sont actifs d'origine.
+ - Pas de CDP : on utilise LLDP.
+ - Pas de "end" / "exit" pour changer de mode : "exit" = deconnexion de la session.
+ - Pas de ports routes : les adresses IP se mettent sur des interfaces IP
+   rattachees a un VLAN (comme des SVI Cisco).
+ - Identifiants par defaut : utilisateur  admin  /  mot de passe  switch
+ - Les fichiers de config : /flash/working/boot.cfg (en cours) et
+   /flash/certified/boot.cfg (certifie, utilise au demarrage normal).
+ - A verifier en cas de doute avec "?" (aide) et le "OmniSwitch AOS Release 6
+   CLI Reference Guide" : la syntaxe peut varier selon la version 6.x.
+
+------------------------------------------------------------------------------
+ 1. MODES ET NAVIGATION
+------------------------------------------------------------------------------
+Cisco                               Alcatel OS6450
+enable / disable                    (inexistant : deja en mode privilegie)
+configure terminal                  (inexistant : on configure directement)
+interface g0/1                      interfaces 1/1 <parametre>   (tout sur une ligne)
+interface range f0/1-10             interfaces 1/1-10 <parametre>
+line console 0 / line vty 0 15      (pas de modes ligne : voir parties 3 et 4)
+vlan <id>                           vlan <id> [name "<nom>"]
+exit                                exit  ou  logout  = DECONNEXION de la session
+end (Ctrl+Z)                        (inutile)
+no <commande>                       no <commande>              (identique)
+?                                   ?                          (identique, aide contextuelle)
+Tab                                 Tab                        (auto-completion)
+fleches haut/bas                    fleches haut/bas
+                                    history          Affiche l'historique
+                                    !!               Rappelle la derniere commande (selon version)
+Ctrl+C                              Ctrl+C                     Interrompt la commande
+reload                              reload from working no rollback-timeout
+                                    (redemarre sur la config /flash/working)
+                                    reload from certified no rollback-timeout
+terminal length 0                   more size 0  (ou  no more)   Supprime la pagination
+                                    more size <n>               Nombre de lignes par page
+
+------------------------------------------------------------------------------
+ 2. CONFIGURATION DE BASE
+------------------------------------------------------------------------------
+hostname <nom>                      system name <nom>
+                                    system contact "<texte>"
+                                    system location "<texte>"
+no ip domain-lookup                 no ip domain-lookup
+banner motd #<message>#             session banner cli <fichier>
+                                    (la banniere est lue depuis un fichier, ex :
+                                     /flash/switch/banner.txt - a creer au prealable)
+clock set hh:mm:ss <jour> <mois> <annee>
+                                    system date <mm/jj/aaaa>
+                                    system time <hh:mm:ss>
+                                    system timezone <zone>      ex : CET
+                                    system daylight-savings-time enable
+service timestamps log datetime     (les logs sont horodates par defaut)
+(prompt)                            session prompt default "<texte>"
+
+------------------------------------------------------------------------------
+ 3. MOTS DE PASSE ET SECURITE
+------------------------------------------------------------------------------
+enable secret <mdp>                 (inexistant : pas de mode enable)
+enable password <mdp>               (inexistant)
+
+line console 0 / password / login   user <nom> password <mdp> read-write all
+                                    aaa authentication console local
+                                    (l'acces console demande alors un utilisateur
+                                     local ; "login" par defaut sur admin/switch)
+
+line vty 0 15 / login local         aaa authentication telnet local
+                                    aaa authentication ssh local
+                                    aaa authentication default local
+transport input ssh                 no ip service telnet       (desactive telnet)
+                                    ip service ssh             (active SSH)
+transport input telnet ssh          ip service telnet  +  ip service ssh
+
+username <nom> secret <mdp>         user <nom> password <mdp> read-write all
+                                    user <nom> password <mdp> read-only all    (lecture seule)
+                                    user <nom> password <mdp> read-write all   (droits complets)
+                                    no user <nom>              Supprime l'utilisateur
+                                    password                   Change son propre mot de passe
+service password-encryption         (les mots de passe sont stockes haches d'office)
+security passwords min-length <n>   user password-size min <n>
+                                    user password-policy ...   (complexite : majuscules, chiffres...)
+login block-for <sec> attempts <n> within <sec>
+                                    user lockout-threshold <n>       Nb d'echecs avant blocage
+                                    user lockout-window <min>        Fenetre de comptage
+                                    user lockout-duration <min>      Duree du blocage
+exec-timeout <min> <sec>            session cli timeout <minutes>
+logging synchronous                 (pas d'equivalent)
+                                    session login-attempt <n>        Essais de connexion autorises
+                                    session login-timeout <sec>      Delai pour se connecter
+                                    show user                        Liste les utilisateurs
+                                    show ip service                  Services actifs (telnet, ssh...)
+
+------------------------------------------------------------------------------
+ 4. SSH
+------------------------------------------------------------------------------
+Cisco : hostname + ip domain-name + crypto key generate rsa + username + ssh v2
+Alcatel : les cles SSH sont generees automatiquement au premier demarrage,
+          pas de nom de domaine requis.
+
+user <nom> password <mdp> read-write all       Cree l'utilisateur
+aaa authentication ssh local                   Authentification SSH par comptes locaux
+ip service ssh                                 Active SSH (actif par defaut)
+no ip service telnet                           Interdit telnet
+ssh <ip>                                       Se connecter en SSH depuis le switch
+show ssh config                                Etat / configuration SSH
+show ip service                                Services IP actifs
+(crypto key zeroize rsa)                       (pas d'equivalent direct courant)
+
+------------------------------------------------------------------------------
+ 5. INTERFACES (ports physiques)
+------------------------------------------------------------------------------
+interface <type><n/n>               interfaces <slot/port> <parametre>
+ description <texte>                interfaces 1/1 alias "<texte>"
+ no shutdown                        interfaces 1/1 admin-state enable
+ shutdown                           interfaces 1/1 admin-state disable
+ speed {10|100|1000|auto}           interfaces 1/1 speed {auto|10|100|1000}
+ duplex {half|full|auto}            interfaces 1/1 duplex {auto|half|full}
+                                    interfaces 1/1 autoneg {enable|disable}
+ mdix auto                          (automatique d'origine sur les ports cuivre)
+ bandwidth <kbit/s>                 (pas d'equivalent)
+Plusieurs ports a la fois :         interfaces 1/1-10 admin-state disable
+                                    interfaces 1/1-5 alias "postes"
+
+ip address <ip> <masque>            ip interface "<nom>" address <ip> mask <masque> vlan <id>
+ (adresse sur port/SVI)             ex : ip interface "Mgmt" address 192.168.1.10 mask 255.255.255.0 vlan 1
+ip address dhcp                     ip interface dhcp-client vlan <id>       (client DHCP, selon version)
+ipv6 address <adr>/<prefixe>        ipv6 interface "<nom>" vlan <id>
+                                    ipv6 address <adr>/<prefixe> "<nom>"
+ipv6 unicast-routing                (pas necessaire : voir partie 8)
+no ip address / suppression         no ip interface "<nom>"
+
+Les interfaces IP sont toujours liees a un VLAN : il n'y a pas d'adresse IP
+directement sur un port physique.
+
+------------------------------------------------------------------------------
+ 6. SWITCH : GESTION A DISTANCE (equivalent des SVI)
+------------------------------------------------------------------------------
+interface vlan <id>                 ip interface "Mgmt" address <ip> mask <masque> vlan <id>
+ ip address <ip> <masque>
+ no shutdown                        (actif d'origine ; au besoin : ip interface "Mgmt" ... )
+ip default-gateway <ip>             ip static-route 0.0.0.0 mask 0.0.0.0 gateway <ip>
+                                    (ecriture courte possible : ip static-route 0.0.0.0/0 gateway <ip>)
+
+Exemple complet de gestion a distance :
+  vlan 99 name "Gestion"
+  ip interface "Mgmt" address 192.168.99.10 mask 255.255.255.0 vlan 99
+  ip static-route 0.0.0.0 mask 0.0.0.0 gateway 192.168.99.1
+  vlan 99 members port 1/24 untagged
+
+------------------------------------------------------------------------------
+ 7. VLAN ET TRUNK
+------------------------------------------------------------------------------
+Cisco                                   Alcatel OS6450
+vlan <id> / name <nom>                  vlan <id> name "<nom>"
+                                        vlan <id> admin-state enable     (actif par defaut)
+
+interface ... / switchport mode access  (pas de notion de mode : on affecte le port)
+ switchport access vlan <id>            vlan <id> members port 1/5 untagged
+                                        (ou : vlan <id> port default 1/5)
+ plusieurs ports                        vlan <id> members port 1/1-10 untagged
+ no switchport access vlan              vlan 1 members port 1/5 untagged   (retour VLAN 1)
+                                        no vlan <id> members port 1/5      (retire le port)
+
+ switchport mode trunk                  vlan <id> members port 1/24 tagged
+ switchport trunk encapsulation dot1q   (inutile : 802.1Q uniquement)
+ switchport trunk native vlan <id>      vlan <id> members port 1/24 untagged
+                                        (le VLAN untagged du port = VLAN natif)
+ switchport trunk allowed vlan 10,20,99 vlan 10 members port 1/24 tagged
+                                        vlan 20 members port 1/24 tagged
+                                        vlan 99 members port 1/24 tagged
+                                        (un trunk transporte seulement les VLAN
+                                         pour lesquels le port est declare "tagged")
+ switchport voice vlan <id>             (pas d'equivalent direct : VLAN tagged + LLDP-MED)
+
+no vlan <id>                            no vlan <id>
+delete flash:vlan.dat                   (pas d'equivalent : supprimer chaque VLAN avec
+                                         "no vlan <id>", ou remise a zero de la config,
+                                         voir partie 9)
+
+Le VLAN 1 est le VLAN par defaut : tous les ports y sont au demarrage et il
+ne peut pas etre supprime.
+
+------------------------------------------------------------------------------
+ 8. ROUTAGE
+------------------------------------------------------------------------------
+ip route <reseau> <masque> <next-hop>   ip static-route <reseau> mask <masque> gateway <next-hop> [metric <n>]
+                                        ex : ip static-route 10.0.0.0 mask 255.0.0.0 gateway 192.168.1.1
+ip route 0.0.0.0 0.0.0.0 <next-hop>     ip static-route 0.0.0.0 mask 0.0.0.0 gateway <next-hop>
+(supprimer)                             no ip static-route <reseau> mask <masque> gateway <next-hop>
+ipv6 route <prefixe>/<n> <next-hop>     ipv6 static-route <prefixe>/<n> gateway <next-hop>
+ipv6 route ::/0 <next-hop>              ipv6 static-route ::/0 gateway <next-hop>
+ip routing                              ip routing           (actif par defaut sur OS6450)
+                                        no ip routing        (le desactive)
+
+Routage inter-VLAN :
+Cisco : router-on-a-stick (sous-interfaces .id + encapsulation dot1q)
+Alcatel : le switch route directement. Il suffit de creer une interface IP par VLAN :
+    vlan 10 name "Compta"
+    vlan 20 name "RH"
+    ip interface "VLAN10" address 192.168.10.1 mask 255.255.255.0 vlan 10
+    ip interface "VLAN20" address 192.168.20.1 mask 255.255.255.0 vlan 20
+Les PC de chaque VLAN utilisent alors cette adresse comme passerelle.
+(Remarque : l'OS6450 est un switch L2+ : routage statique et RIP, pas OSPF.)
+
+------------------------------------------------------------------------------
+ 9. SAUVEGARDE ET REMISE A ZERO
+------------------------------------------------------------------------------
+copy running-config startup-config      write memory            Sauve dans /flash/working
+  (ou write memory / wr)                copy working certified  Certifie : sera utilise au boot
+                                        (a faire apres write memory, sinon au
+                                         redemarrage "certified" l'emporte)
+                                        copy running working    Variante de sauvegarde
+                                        write memory flash-synchro   (stack : synchronise tous les elements)
+(sauvegarde texte de la config)         configuration snapshot all <fichier>
+                                        ex : configuration snapshot all backup.cfg
+                                        configuration apply <fichier>   Rejoue un fichier de config
+copy running-config tftp:               puis envoi du fichier : ftp / sftp / scp
+copy tftp: running-config               (ou la commande "tftp" selon version, a verifier avec "?")
+erase startup-config                    rm /flash/working/boot.cfg
+reload (apres erase = config vierge)    reload working no rollback-timeout
+                                        (pour revenir a la config certifiee :
+                                         reload from certified no rollback-timeout)
+show running-config | include <texte>   show configuration snapshot | grep <texte>
+show running-config | section <texte>   show configuration snapshot <domaine>   ex : vlan, ip, aaa
+show running-config | begin <texte>     (pas d'equivalent)
+show running-config | exclude <texte>   show configuration snapshot | grep -v <texte>   (selon version)
+
+------------------------------------------------------------------------------
+ 10. COMMANDES SHOW (VERIFICATION)
+------------------------------------------------------------------------------
+-- Equipement --
+show running-config             show configuration snapshot      Config active (RAM)
+show startup-config             view /flash/working/boot.cfg     Config sauvegardee
+                                view /flash/certified/boot.cfg   Config certifiee
+                                show configuration status        Compare running / working / certified
+show version                    show microcode                   Version AOS
+                                show system                      Nom, uptime, description, contact...
+                                show chassis                     Infos materiel (MAC, numero de serie...)
+show flash:                     ls /flash   ou   ls /flash/working   ou   ls /flash/certified
+show history                    history
+show clock                      system date  /  system time   (ou  show system)
+show users                      who                              Sessions connectees
+                                show user                        Comptes locaux
+show inventory                  show hardware-info
+                                show module
+                                show stack topology              (en cas de stack)
+                                show running-directory           Repertoire de demarrage actif
+
+-- Interfaces --
+show ip interface brief         show ip interface                Interfaces IP : adresse, masque, statut
+show ipv6 interface brief       show ipv6 interface
+show interfaces                 show interfaces                  Detail de tous les ports
+show interfaces <type><n/n>     show interfaces 1/1              Detail d'un port
+show interfaces status          show interfaces status           Resume : vitesse, duplex, etat
+                                show interfaces 1/1 counters     Compteurs (trames, erreurs)
+                                show interfaces 1/1 capability   Capacites du port
+show ip interface <type><n/n>   show ip interface <nom>          Detail d'une interface IP
+show protocols                  show ip protocols
+
+-- Layer 2 / switch --
+show mac address-table          show mac-learning                Table MAC
+                                show mac-learning port 1/5       Pour un port
+                                show mac-learning vlan 10        Pour un VLAN
+show vlan brief                 show vlan                        Liste des VLAN
+show vlan id <id>               show vlan <id>
+                                show vlan members                VLAN et ports associes
+                                show vlan members port 1/24      VLAN d'un port
+show interfaces trunk           show 802.1q 1/24                 Etat tagging/trunk d'un port
+                                show vlan members
+show interfaces <n/n> switchport  show vlan members port <n/n>
+show spanning-tree              show spanning-tree               Etat STP
+                                show spanning-tree ports
+
+-- Layer 3 / routeur --
+show ip route                   show ip routes                   Table de routage IPv4 (pluriel !)
+show ip route connected         show ip routes                   (les routes connectees y figurent)
+show ip route static            show ip routes  /  show ip router database
+show ipv6 route                 show ipv6 routes
+show arp                        show arp
+
+-- Voisins --
+show cdp neighbors              (CDP n'existe pas sur Alcatel)
+show lldp neighbors [detail]    show lldp remote-system          Voisins LLDP
+                                show lldp 1/1 remote-system      Voisin sur un port
+                                show amap                        Voisins Alcatel (protocole AMAP)
+
+-- Services --
+show ip ssh / show ssh          show ssh config
+                                show ip service
+show ip dhcp binding            (l'OS6450 n'a pas de serveur DHCP complet integre :
+show ip dhcp pool                relais DHCP seulement :)
+                                ip helper address <ip du serveur DHCP>
+                                show ip helper
+
+Lecture des etats (show interfaces status / show ip interface) :
+   Up                           OK
+   Down                         Pas de cable ou equipement distant eteint
+   Disabled / admin-state       Port desactive -> interfaces 1/1 admin-state enable
+
+Codes de la table de routage (show ip routes) : Protocol LOCAL = connecte,
+STATIC = statique, RIP = RIP. Route par defaut : 0.0.0.0/0.
+
+------------------------------------------------------------------------------
+ 11. TESTS ET DIAGNOSTIC
+------------------------------------------------------------------------------
+ping <ip>                       ping <ip>
+ping <ip> repeat <n>            ping <ip> count <n>
+traceroute <ip>                 traceroute <ip>
+telnet <ip>                     telnet <ip>
+ssh -l <user> <ip>              ssh <ip>     (le login est demande ensuite)
+debug ... / undebug all         (commandes "debug" differentes sous AOS ; reserve au support)
+terminal monitor                swlog output console         Logs sur la console
+                                show log swlog               Affiche le journal du switch
+                                swlog console level <niveau>
+
+Symboles du ping : ! / . / U sont remplaces par un affichage texte
+("host is alive" / "no answer from <ip>").
+
+------------------------------------------------------------------------------
+ 12. COMMANDES SUR LES PC (Windows / Packet Tracer)
+------------------------------------------------------------------------------
+IDENTIQUES : ipconfig, ipconfig /all, ping, tracert, arp -a, nslookup, netstat...
+(ces commandes ne dependent pas du fabricant du switch)
+
+==============================================================================
+ EXEMPLE : CONFIGURATION DE BASE COMPLETE
+==============================================================================
+Cisco                                    Alcatel OS6450
+hostname SW1                             system name SW1
+vlan 10 / name Compta                    vlan 10 name "Compta"
+vlan 20 / name RH                        vlan 20 name "RH"
+interface range f0/1-5                   vlan 10 members port 1/1-5 untagged
+ switchport mode access
+ switchport access vlan 10
+interface range f0/6-10                  vlan 20 members port 1/6-10 untagged
+ switchport mode access
+ switchport access vlan 20
+interface g0/1                           vlan 10 members port 1/24 tagged
+ switchport mode trunk                   vlan 20 members port 1/24 tagged
+ switchport trunk allowed vlan 10,20
+interface vlan 99                        vlan 99 name "Gestion"
+ ip address 192.168.99.2 255.255.255.0   ip interface "Mgmt" address 192.168.99.2 mask 255.255.255.0 vlan 99
+ip default-gateway 192.168.99.1          ip static-route 0.0.0.0 mask 0.0.0.0 gateway 192.168.99.1
+username admin secret cisco              user admin password alcatel123
+line vty 0 15 / login local              aaa authentication ssh local
+ transport input ssh                     no ip service telnet
+copy run start                           write memory
+                                         copy working certified
+==============================================================================
