@@ -1,0 +1,26 @@
+! Identification
+system name SW-Projet
+
+! VLANS
+vlan 10 name "Serveurs"
+vlan 20 name "Accueil"
+vlan 30 name "Animation"
+vlan 40 name "Preparation"
+no vlan 100
+
+! Port des VLANS
+vlan 10 port default 1/1-4
+vlan 20 port default 1/5-18
+vlan 30 port default 1/19-32
+vlan 40 port default 1/33-46
+
+! Interface ip des VLANS
+no ip interface vlan100
+ip interface "vlan10" address 192.168.10.1 mask 255.255.255.248 vlan 10
+ip interface "vlan20" address 192.168.20.1 mask 255.255.255.224 vlan 20
+ip interface "vlan30" address 192.168.30.1 mask 255.255.255.224 vlan 30
+ip interface "vlan40" address 192.168.40.1 mask 255.255.255.224 vlan 40
+
+! Liaison au serveur DHCP
+ip helper address 192.168.10.3
+ip helper standard
