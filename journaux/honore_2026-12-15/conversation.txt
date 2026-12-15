@@ -870,3 +870,41 @@ J’ai créé une [copie fidèle du 15 décembre](journaux/honore_2026-12-15/con
 **Pour le 14 décembre**, je n’ai pas retrouvé la conversation originale dans les archives locales de Codex. Il faut récupérer l’original depuis l’outil utilisé ce jour-là pour compléter la remise sans inventer les passages manquants.
 
 Avant de remettre l’ancien journal, vérifie les adresses IP qu’il contient et masque celles qui sont confidentielles. Je n’ai rien transmis à l’extérieur.
+
+Honoré :
+crée moi l'arborescence mvc basique dans le dossier app 
+
+Assistant IA (suivi) :
+Je vais vérifier le contenu de pp et les conventions du projet avant de créer l’arborescence MVC. Je conserverai aussi cet échange mot pour mot dans le journal.
+
+Assistant IA :
+J’ai créé l’arborescence MVC dans `app/`.
+
+```text
+app/
+├── config/
+├── controllers/
+├── models/
+├── views/
+└── public/
+    ├── css/
+    ├── js/
+    └── images/
+```
+
+Chaque dossier vide contient un fichier `.gitkeep` pour que Git puisse le suivre. Je n’ai ajouté ni code ni framework.
+
+Honoré :
+peux tu développer l'utilité de gitkeep ?
+
+Assistant IA (suivi) :
+Je vais vérifier comment Git voit les fichiers `.gitkeep` dans `app/` pour illustrer leur utilité avec ton projet.
+
+Assistant IA :
+Git ne conserve pas les dossiers vides. **Un fichier `.gitkeep` permet de partager un dossier encore vide avec ton équipe.**
+
+Par exemple, tu as créé `app/controllers/` avant d’écrire ton premier contrôleur. Une fois `app/controllers/.gitkeep` ajouté à un commit et envoyé sur le dépôt, tes coéquipiers retrouveront ce dossier en récupérant le projet.
+
+Le nom `.gitkeep` est une convention. Git le traite comme un fichier ordinaire. Dès que ton premier contrôleur est versionné, tu peux supprimer le `.gitkeep` du dossier.
+
+Dans ton projet, les sept fichiers `.gitkeep` sont vides et Git les indique encore comme non suivis (`??`). Ils seront partagés après ajout, commit et push.
