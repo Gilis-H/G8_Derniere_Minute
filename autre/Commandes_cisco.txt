@@ -1,0 +1,233 @@
+==============================================================================
+ MEMO GENERAL DES COMMANDES CISCO IOS (switch / routeur)
+==============================================================================
+Notation : <valeur> = a remplacer. [option] = facultatif.
+Le prompt indique le mode : Sw> / Sw# / Sw(config)# / Sw(config-if)# ...
+
+------------------------------------------------------------------------------
+ 1. MODES ET NAVIGATION
+------------------------------------------------------------------------------
+enable                          Mode utilisateur -> privilegie (#)
+disable                         Retour au mode utilisateur
+configure terminal  (conf t)    Mode de configuration globale
+interface <type><n/n>           Mode interface          ex : interface g0/1
+interface range <type><n/n-n>   Plusieurs interfaces    ex : interface range f0/1-10
+line console 0                  Mode ligne console
+line vty 0 15                   Mode ligne acces distant (telnet/ssh)
+vlan <id>                       Mode configuration d'un VLAN
+exit                            Remonte d'un niveau
+end  (ou Ctrl+Z)                Retour direct au mode privilegie
+no <commande>                   Annule/desactive une commande
+?                               Aide ; "show ?" liste les options ; "s?" liste les commandes en "s"
+Tab                             Auto-completion
+fleches haut/bas (Ctrl+P/N)     Historique des commandes
+Ctrl+A / Ctrl+E                 Debut / fin de ligne
+Ctrl+C                          Interrompt la commande en cours
+Ctrl+Shift+6                    Interrompt un ping / traceroute
+reload                          Redemarre l'equipement
+terminal length 0               Affiche tout sans pagination (--More--)
+
+------------------------------------------------------------------------------
+ 2. CONFIGURATION DE BASE
+------------------------------------------------------------------------------
+hostname <nom>                          Nom de l'equipement
+no ip domain-lookup                     Desactive la resolution DNS des fautes de frappe
+banner motd #<message>#                 Banniere d'avertissement a la connexion
+clock set <hh:mm:ss> <jour> <mois> <annee>   (en mode #)
+service timestamps log datetime         Horodate les logs
+
+------------------------------------------------------------------------------
+ 3. MOTS DE PASSE ET SECURITE
+------------------------------------------------------------------------------
+enable secret <mdp>                     Mot de passe du mode privilegie (hache, a privilegier)
+enable password <mdp>                   Idem mais en clair (a eviter)
+
+line console 0
+ password <mdp>
+ login                                  Demande le mot de passe a la connexion console
+ logging synchronous                    Evite que les logs coupent la saisie
+ exec-timeout <min> <sec>               Deconnexion apres inactivite
+
+line vty 0 15
+ password <mdp>
+ login                                  Mot de passe de ligne
+ (ou)  login local                      Utilise les utilisateurs locaux
+ transport input ssh                    Autorise uniquement SSH (refuse telnet)
+ transport input telnet ssh             Autorise telnet et SSH
+
+username <nom> secret <mdp>             Cree un utilisateur local
+service password-encryption             Chiffre les mots de passe en clair
+security passwords min-length <n>       Longueur minimale des mots de passe
+login block-for <sec> attempts <n> within <sec>
+                                        Bloque les connexions apres n echecs
+
+------------------------------------------------------------------------------
+ 4. SSH
+------------------------------------------------------------------------------
+hostname <nom>                          (requis)
+ip domain-name <domaine>                (requis)
+crypto key generate rsa [modulus 1024]  Genere les cles RSA
+username <nom> secret <mdp>
+ip ssh version 2
+line vty 0 15
+ transport input ssh
+ login local
+ssh -l <utilisateur> <ip>               Se connecter en SSH depuis un equipement
+show ip ssh                             Etat/version SSH
+show ssh                                Sessions SSH actives
+crypto key zeroize rsa                  Supprime les cles RSA
+
+------------------------------------------------------------------------------
+ 5. INTERFACES (switch ou routeur)
+------------------------------------------------------------------------------
+interface <type><n/n>
+ description <texte>                    Description
+ ip address <ip> <masque>               Adresse IPv4
+ ip address dhcp                        IPv4 par DHCP
+ ipv6 address <adresse>/<prefixe>       Adresse IPv6
+ ipv6 address <fe80::x> link-local      Adresse link-local manuelle
+ no shutdown                            Active l'interface
+ shutdown                               Desactive l'interface
+ speed {10 | 100 | 1000 | auto}         Vitesse
+ duplex {half | full | auto}            Duplex
+ mdix auto                              Detection automatique du type de cable
+ bandwidth <kbit/s>                     Bande passante (informatif, pour les calculs de metrique)
+
+ipv6 unicast-routing                    (routeur) Active le routage IPv6 (mode global)
+
+------------------------------------------------------------------------------
+ 6. SWITCH : GESTION A DISTANCE (SVI)
+------------------------------------------------------------------------------
+interface vlan <id>
+ ip address <ip> <masque>
+ no shutdown
+ip default-gateway <ip passerelle>      Passerelle du switch (mode global)
+
+------------------------------------------------------------------------------
+ 7. VLAN ET TRUNK
+------------------------------------------------------------------------------
+vlan <id>
+ name <nom>                             Cree/nomme un VLAN
+
+interface <type><n/n>                   (ou interface range ...)
+ switchport mode access                 Port d'acces
+ switchport access vlan <id>            Affecte le port au VLAN
+ no switchport access vlan              Remet dans le VLAN 1
+ switchport mode trunk                  Port trunk
+ switchport trunk encapsulation dot1q   (si le modele le demande, avant mode trunk)
+ switchport trunk native vlan <id>      VLAN natif
+ switchport trunk allowed vlan <liste>  VLAN autorises (ex : 10,20,99)
+ switchport voice vlan <id>             VLAN voix
+
+no vlan <id>                            Supprime un VLAN
+delete flash:vlan.dat                   Supprime tous les VLAN (puis reload)
+
+------------------------------------------------------------------------------
+ 8. ROUTAGE
+------------------------------------------------------------------------------
+ip route <reseau> <masque> <next-hop | interface>     Route statique IPv4
+ip route 0.0.0.0 0.0.0.0 <next-hop>                   Route par defaut
+ipv6 route <prefixe>/<n> <next-hop | interface>       Route statique IPv6
+ipv6 route ::/0 <next-hop>                            Route par defaut IPv6
+ip routing                              (switch L3) Active le routage IPv4
+
+Routage inter-VLAN (router-on-a-stick) :
+interface <type><n/n>.<id>
+ encapsulation dot1q <id vlan>
+ ip address <ip> <masque>
+
+------------------------------------------------------------------------------
+ 9. SAUVEGARDE ET REMISE A ZERO
+------------------------------------------------------------------------------
+copy running-config startup-config      Sauvegarde la config (ou : write memory / wr)
+copy running-config tftp:               Sauvegarde sur serveur TFTP
+copy tftp: running-config               Restaure depuis TFTP
+erase startup-config                    Efface la config sauvegardee
+reload                                  Redemarre (apres erase = config vierge)
+show running-config | include <texte>   Filtre l'affichage
+show running-config | section <texte>   Affiche une section
+show running-config | begin <texte>     Affiche a partir de <texte>
+show running-config | exclude <texte>   Masque les lignes contenant <texte>
+
+------------------------------------------------------------------------------
+ 10. COMMANDES SHOW (VERIFICATION)
+------------------------------------------------------------------------------
+-- Equipement --
+show running-config             Config active (RAM)
+show startup-config             Config sauvegardee (NVRAM)
+show version                    IOS, modele, uptime, MAC, nombre d'interfaces
+show flash:                     Fichiers en flash (image IOS)
+show history                    Historique des commandes
+show clock                      Heure
+show users                      Utilisateurs connectes
+show inventory                  Materiel
+
+-- Interfaces --
+show ip interface brief         Resume IPv4 : IP, status, protocol
+show ipv6 interface brief       Resume IPv6
+show interfaces                 Detail de toutes les interfaces
+show interfaces <type><n/n>     Detail d'une interface
+show interfaces status          (switch) Resume des ports (vitesse, duplex, VLAN)
+show ip interface <type><n/n>   Details IPv4 d'une interface
+show protocols                  Protocoles de couche 3 par interface
+
+-- Layer 2 / switch --
+show mac address-table          Table d'adresses MAC
+show vlan brief                 VLAN et ports associes
+show vlan id <id>               Detail d'un VLAN
+show interfaces trunk           Ports trunk, VLAN natif/autorises
+show interfaces <type><n/n> switchport   Mode et VLAN d'un port
+show spanning-tree              Etat STP
+
+-- Layer 3 / routeur --
+show ip route                   Table de routage IPv4
+show ip route connected         Seulement les reseaux directement connectes
+show ip route static
+show ipv6 route                 Table de routage IPv6
+show arp                        Table ARP
+
+-- Voisins --
+show cdp neighbors [detail]     Voisins Cisco (CDP)
+show lldp neighbors [detail]    Voisins (LLDP)
+
+-- Services --
+show ip ssh / show ssh          Etat SSH
+show ip dhcp binding            Baux DHCP
+show ip dhcp pool               Pools DHCP
+
+Codes de la table de routage : C = connecte, L = adresse locale, S = statique,
+S* = route statique par defaut, O = OSPF, R = RIP.
+
+Lecture de "show ip interface brief" :
+   up / up                      OK
+   up / down                    Probleme couche 2 (cable, encapsulation, voisin)
+   down / down                  Pas de cable ou equipement distant eteint
+   administratively down        Interface arretee -> faire "no shutdown"
+
+------------------------------------------------------------------------------
+ 11. TESTS ET DIAGNOSTIC
+------------------------------------------------------------------------------
+ping <ip>                       Test de connectivite
+ping <ip> repeat <n>            Nombre de paquets
+traceroute <ip>                 Chemin suivi (tracert sur PC Windows)
+telnet <ip>                     Connexion telnet
+ssh -l <user> <ip>              Connexion SSH
+debug ...                       Diagnostic en temps reel (arret : undebug all)
+terminal monitor                Affiche les logs sur une session distante
+
+Symboles du ping : ! = reponse recue, . = timeout, U = destination inaccessible
+
+------------------------------------------------------------------------------
+ 12. COMMANDES SUR LES PC (Windows / Packet Tracer)
+------------------------------------------------------------------------------
+ipconfig                        Configuration IP
+ipconfig /all                   Detail (MAC, DNS, DHCP...)
+ipconfig /release  /renew       Libere / renouvelle le bail DHCP
+ping <ip | nom>                 Test de connectivite
+tracert <ip | nom>              Chemin suivi
+arp -a                          Table ARP
+nslookup <nom>                  Test DNS
+netstat                         Connexions reseau
+ssh -l <user> <ip>              Connexion SSH
+
+==============================================================================

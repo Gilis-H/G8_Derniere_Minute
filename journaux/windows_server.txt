@@ -6,3 +6,28 @@ J-1:
 Création de la vm client test et serveur pour les utilisateur de l'equipe de "Derniere minute"
 MDP SRV    -> "@dmin123"
 MDP CLIENT -> "Mdp123"
+
+J-2:
+Attribution d'une ip  au serveur 
+192.168.10.3
+/29 -> 255.255.255.248
+
+Création de scope pour chaque vlan de l'entrepreise
+
+ACCUEIL:
+192.168.20.0
+passerelle en 192.168.10.1
+ip dns 192.168.10.3
+Attribution DHCP = 192.168.20.10 - 192.168.20.30
+
+ANIMATION:
+192.168.30.0
+passerelle en 192.168.30.1
+ip dns 192.168.10.3
+Attribution DHCP = 192.168.30.10 - 192.168.30.30
+
+PREPARATION:
+192.168.40.0
+passerelle en 192.168.40.1
+ip dns 192.168.40.3
+Attribution DHCP = 192.168.40.10 - 192.168.40.30
