@@ -232,3 +232,278 @@ La découverte automatique des imprimantes (broadcast, WSD, mDNS) ne marche plus
 Il faut des ACL pour autoriser les VLAN utilisateurs vers les imprimantes (ports 9100, 631, 515 selon le modèle), sinon la séparation ne sert à rien.
 
 Ça reste faisable et ça isole bien les imprimantes, qui sont souvent peu sécurisées. Mais je maintiens qu'une plage statique dans chaque VLAN, avec des réservations DHCP, serait plus simple pour 39 équipements. Si ton plan est imposé, garde-le tel quel.
+
+
+
+'Utilisateur':
+finalement je compte faire une division de VLAN par secteur pour délimiter les machine qui auront une ip dynamique et les autres ayant une ip static
+
+=========================================
+||             Addressage   	       ||
+=========================================
+
+infos:
+1. 40 aine d'hotes a connecter depuis le serveur dhcp
+
+2. Une VLAN pour les serveurs -> 10
+
+3. Des VLANS pour chaque département et pour matériels static
+   * Accueil (users) -> 20
+   * Accueil (static)
+   TOTAL = 11 users, 3 static
+   
+   * Animation (users) -> 30
+   * Animation (static) 
+   TOTAL = 11 users, 2 static
+
+   * Preparation (users) -> 40
+   * Preparation (static)
+   TOTAL = 10 users, 2 static
+
+4. TOTAL : 39 équipements
+ACCUEIL (14 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ACC-FIX-01  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-001    | Oui             |
+| ACC-FIX-02  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-002    | Oui             |
+| ACC-FIX-03  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-004    | Oui             |
+| ACC-FIX-04  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-005    | Oui             |
+| ACC-FIX-05  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-020    | Oui             |
+| ACC-FIX-06  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-023    | Oui             |
+| ACC-PAR-01  | Poste fixe partagé | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-PAR-02  | Poste fixe partagé | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-POR-01  | Portable           | ACC              | Accueil     | Individuel | EMP-003    | Oui             |
+| ACC-POR-02  | Portable           | ACC              | Accueil     | Individuel | EMP-006    | Oui             |
+| ACC-POR-03  | Portable           | ACC              | Accueil     | Individuel | EMP-026    | Oui             |
+| ACC-IMP-01  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-IMP-02  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-IMP-03  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+ANIMATION (13 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ANI-FIX-01  | Poste fixe         | ANI              | Animation   | Individuel | EMP-007    | Oui             |
+| ANI-FIX-02  | Poste fixe         | ANI              | Animation   | Individuel | EMP-011    | Oui             |
+| ANI-FIX-03  | Poste fixe         | ANI              | Animation   | Individuel | EMP-012    | Oui             |
+| ANI-PAR-01  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-02  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-03  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-04  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-POR-01  | Portable           | ANI              | Animation   | Individuel | EMP-008    | Oui             |
+| ANI-POR-02  | Portable           | ANI              | Animation   | Individuel | EMP-009    | Oui             |
+| ANI-POR-03  | Portable           | ANI              | Animation   | Individuel | EMP-010    | Oui             |
+| ANI-POR-04  | Portable           | ANI              | Animation   | Individuel | EMP-013    | Oui             |
+| ANI-IMP-01  | Imprimante réseau  | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-IMP-02  | Imprimante réseau  | ANI              | Animation   | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+PRÉPARATION (12 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| PRE-FIX-01  | Poste fixe         | PRE              | Préparation | Individuel | EMP-015    | Oui             |
+| PRE-FIX-02  | Poste fixe         | PRE              | Préparation | Individuel | EMP-017    | Oui             |
+| PRE-FIX-03  | Poste fixe         | PRE              | Préparation | Individuel | EMP-018    | Oui             |
+| PRE-FIX-04  | Poste fixe         | PRE              | Préparation | Individuel | EMP-022    | Oui             |
+| PRE-FIX-05  | Poste fixe         | PRE              | Préparation | Individuel | EMP-025    | Oui             |
+| PRE-PAR-01  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-PAR-02  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-PAR-03  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-POR-01  | Portable           | PRE              | Préparation | Individuel | EMP-016    | Oui             |
+| PRE-POR-02  | Portable           | PRE              | Préparation | Individuel | EMP-019    | Oui             |
+| PRE-IMP-01  | Imprimante réseau  | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-IMP-02  | Imprimante réseau  | PRE              | Préparation | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+Légende :
+  - ACC : Accueil
+  - ANI : Animation
+  - PRE : Préparation
+  - —   : Aucun employé attribué (matériel partagé)
+
+
+On part du réseau 192.168.0.0
+
+VLAN 10 /29 255.255.255.248:
+ip passerelle: 192.168.10.1
+ip du serveur linux: 192.168.10.2
+ip du serveur windows: 192.168.10.3
+
+VLAN 20 /27 255.255.255.224:
+ip passerelle: 192.168.20.1
+ip imprimantes: 192.168.20.2 - 192.168.20.4
+plage ip des clients: 192.168.20.10 - 192.168.20.30
+
+VLAN 30 /27 255.255.255.224: 
+ip passerelle: 192.168.30.1
+ip imprimantes: 192.168.30.2 - 192.168.30.3
+plage ip clients: 192.168.30.10 - 192.168.30.30
+
+VLAN 40 /27 255.255.255.224:
+ip passerelle: 192.168.40.1
+ip imprimantes: 192.168.40.2 - 192.168.40.3
+plage ip clients: 192.168.40.2 - 192.168.40.30
+
+
+
+'Assistant':
+Ton document est presque bon : il reste une seule vraie erreur, plus quelques détails.
+
+Erreur à corriger
+
+Dans le VLAN 40, la plage clients est 192.168.40.2 - 192.168.40.14. Elle chevauche tes imprimantes (.2 et .3) et s'arrête à .14 alors qu'un /27 va jusqu'à .30. Elle doit être 192.168.40.10 - 192.168.40.30, comme pour les VLAN 20 et 30. Sinon le DHCP pourrait attribuer l'IP d'une imprimante à un PC.
+
+Points mineurs
+
+VLAN 10 en /29 : ça fonctionne (5 hôtes utilisables, 2 utilisés), mais c'est juste si tu ajoutes un serveur, un NAS ou une sauvegarde. Un /28 (255.255.255.240) ne coûte rien de plus.
+Section 3 du début : les mentions « (static) » et « Des VLANS pour ... matériels static » sont des restes de l'ancienne version. Tu peux écrire à la place « 11 postes, 3 imprimantes » (idem pour les autres départements).
+Point 1 : « 40 aine d'hôtes à connecter depuis le serveur dhcp » est approximatif. Plus précis : 32 hôtes en DHCP + 7 imprimantes en IP fixe.
+Zone .5 à .9 : elle reste libre dans chaque VLAN. C'est volontaire, pour ajouter des équipements fixes plus tard. Je te conseille de l'écrire dans le document (« .2-.9 réservé aux IP fixes »), et de l'exclure du DHCP côté Windows.
+
+Section adressage corrigée
+
+VLAN 10 /28 255.255.255.240:
+ip passerelle: 192.168.10.1
+ip du serveur linux: 192.168.10.2
+ip du serveur windows: 192.168.10.3
+
+VLAN 20 /27 255.255.255.224:
+ip passerelle: 192.168.20.1
+ip imprimantes: 192.168.20.2 - 192.168.20.4 (zone fixe réservée .2 - .9)
+plage ip clients (DHCP): 192.168.20.10 - 192.168.20.30
+
+VLAN 30 /27 255.255.255.224:
+ip passerelle: 192.168.30.1
+ip imprimantes: 192.168.30.2 - 192.168.30.3 (zone fixe réservée .2 - .9)
+plage ip clients (DHCP): 192.168.30.10 - 192.168.30.30
+
+VLAN 40 /27 255.255.255.224:
+ip passerelle: 192.168.40.1
+ip imprimantes: 192.168.40.2 - 192.168.40.3 (zone fixe réservée .2 - .9)
+plage ip clients (DHCP): 192.168.40.10 - 192.168.40.30
+
+
+
+'Utilisateur':
+=========================================
+||             Addressage   	       ||
+=========================================
+
+infos:
+1. 40 aine d'hotes a connecter depuis le serveur dhcp
+
+2. Une VLAN pour les serveurs -> 10
+
+3. Des VLANS pour chaque département et pour matériels static
+   * Accueil (users) -> 20
+   * Accueil (static)
+   TOTAL = 11 users, 3 static
+   
+   * Animation (users) -> 30
+   * Animation (static) 
+   TOTAL = 11 users, 2 static
+
+   * Preparation (users) -> 40
+   * Preparation (static)
+   TOTAL = 10 users, 2 static
+
+4. TOTAL : 39 équipements
+ACCUEIL (14 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ACC-FIX-01  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-001    | Oui             |
+| ACC-FIX-02  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-002    | Oui             |
+| ACC-FIX-03  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-004    | Oui             |
+| ACC-FIX-04  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-005    | Oui             |
+| ACC-FIX-05  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-020    | Oui             |
+| ACC-FIX-06  | Poste fixe         | ACC              | Accueil     | Individuel | EMP-023    | Oui             |
+| ACC-PAR-01  | Poste fixe partagé | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-PAR-02  | Poste fixe partagé | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-POR-01  | Portable           | ACC              | Accueil     | Individuel | EMP-003    | Oui             |
+| ACC-POR-02  | Portable           | ACC              | Accueil     | Individuel | EMP-006    | Oui             |
+| ACC-POR-03  | Portable           | ACC              | Accueil     | Individuel | EMP-026    | Oui             |
+| ACC-IMP-01  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-IMP-02  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
+| ACC-IMP-03  | Imprimante réseau  | ACC              | Accueil     | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+ANIMATION (13 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ANI-FIX-01  | Poste fixe         | ANI              | Animation   | Individuel | EMP-007    | Oui             |
+| ANI-FIX-02  | Poste fixe         | ANI              | Animation   | Individuel | EMP-011    | Oui             |
+| ANI-FIX-03  | Poste fixe         | ANI              | Animation   | Individuel | EMP-012    | Oui             |
+| ANI-PAR-01  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-02  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-03  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-PAR-04  | Poste fixe partagé | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-POR-01  | Portable           | ANI              | Animation   | Individuel | EMP-008    | Oui             |
+| ANI-POR-02  | Portable           | ANI              | Animation   | Individuel | EMP-009    | Oui             |
+| ANI-POR-03  | Portable           | ANI              | Animation   | Individuel | EMP-010    | Oui             |
+| ANI-POR-04  | Portable           | ANI              | Animation   | Individuel | EMP-013    | Oui             |
+| ANI-IMP-01  | Imprimante réseau  | ANI              | Animation   | Partagé    | —          | Oui             |
+| ANI-IMP-02  | Imprimante réseau  | ANI              | Animation   | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+PRÉPARATION (12 équipements)
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| ID matériel | Type               | Code département | Emplacement | Usage      | ID employé | Connecté réseau |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+| PRE-FIX-01  | Poste fixe         | PRE              | Préparation | Individuel | EMP-015    | Oui             |
+| PRE-FIX-02  | Poste fixe         | PRE              | Préparation | Individuel | EMP-017    | Oui             |
+| PRE-FIX-03  | Poste fixe         | PRE              | Préparation | Individuel | EMP-018    | Oui             |
+| PRE-FIX-04  | Poste fixe         | PRE              | Préparation | Individuel | EMP-022    | Oui             |
+| PRE-FIX-05  | Poste fixe         | PRE              | Préparation | Individuel | EMP-025    | Oui             |
+| PRE-PAR-01  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-PAR-02  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-PAR-03  | Poste fixe partagé | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-POR-01  | Portable           | PRE              | Préparation | Individuel | EMP-016    | Oui             |
+| PRE-POR-02  | Portable           | PRE              | Préparation | Individuel | EMP-019    | Oui             |
+| PRE-IMP-01  | Imprimante réseau  | PRE              | Préparation | Partagé    | —          | Oui             |
+| PRE-IMP-02  | Imprimante réseau  | PRE              | Préparation | Partagé    | —          | Oui             |
++-------------+--------------------+------------------+-------------+------------+------------+-----------------+
+
+Légende :
+  - ACC : Accueil
+  - ANI : Animation
+  - PRE : Préparation
+  - —   : Aucun employé attribué (matériel partagé)
+
+
+On part du réseau 192.168.0.0
+
+VLAN 10 /29 255.255.255.248:
+ip passerelle: 192.168.10.1
+ip du serveur linux: 192.168.10.2
+ip du serveur windows: 192.168.10.3
+
+VLAN 20 /27 255.255.255.224:
+ip passerelle: 192.168.20.1
+ip imprimantes: 192.168.20.2 - 192.168.20.4
+plage ip des clients: 192.168.20.10 - 192.168.20.30
+
+VLAN 30 /27 255.255.255.224: 
+ip passerelle: 192.168.30.1
+ip imprimantes: 192.168.30.2 - 192.168.30.3
+plage ip clients: 192.168.30.10 - 192.168.30.30
+
+VLAN 40 /27 255.255.255.224:
+ip passerelle: 192.168.40.1
+ip imprimantes: 192.168.40.2 - 192.168.40.3
+plage ip clients: 192.168.40.10 - 192.168.40.30
+
+
+
+'Assistant':
+Cette fois, ton plan d'adressage est cohérent : l'erreur du VLAN 40 est corrigée (plage clients en .10 à .30, sans chevauchement avec les imprimantes en .2 et .3). Les masques /27 correspondent bien à 255.255.255.224, le 3e octet suit le numéro de VLAN, et les trois départements sont homogènes.
+
+Il reste trois détails optionnels, qui ne bloquent rien :
+
+VLAN 10 en /29 : 5 hôtes utilisables pour 2 serveurs, donc ça passe, mais un /28 (255.255.255.240) te laisserait de la place pour un futur serveur, un NAS ou une sauvegarde.
+Section 3 du début : les mentions « (static) » et « matériels static » datent de l'ancienne version. Tu peux les remplacer par « 11 postes, 3 imprimantes » (idem pour les deux autres départements).
+Point 1 : « 40 aine d'hôtes » pourrait devenir « 32 hôtes en DHCP + 7 imprimantes en IP fixe ».
