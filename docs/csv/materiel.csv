@@ -1,0 +1,40 @@
+id_materiel;type;code_departement;emplacement;usage;id_employe;connecte_reseau
+ACC-FIX-01;poste fixe;ACC;Accueil;individuel;EMP-001;oui
+ACC-FIX-02;poste fixe;ACC;Accueil;individuel;EMP-002;oui
+ACC-PAR-01;poste fixe partagé;ACC;Accueil;partage;;oui
+ACC-POR-01;portable;ACC;Accueil;individuel;EMP-003;oui
+ACC-IMP-01;imprimante réseau;ACC;Accueil;partage;;oui
+ANI-FIX-01;poste fixe;ANI;Animation;individuel;EMP-007;oui
+ANI-PAR-01;poste fixe partagé;ANI;Animation;partage;;oui
+ANI-PAR-02;poste fixe partagé;ANI;Animation;partage;;oui
+ANI-POR-01;portable;ANI;Animation;individuel;EMP-008;oui
+ANI-POR-02;portable;ANI;Animation;individuel;EMP-009;oui
+PRE-FIX-01;poste fixe;PRE;Préparation;individuel;EMP-015;oui
+PRE-PAR-01;poste fixe partagé;PRE;Préparation;partage;;oui
+PRE-POR-01;portable;PRE;Préparation;individuel;EMP-016;oui
+PRE-IMP-01;imprimante réseau;PRE;Préparation;partage;;oui
+ACC-FIX-03;poste fixe;ACC;Accueil;individuel;EMP-004;oui
+ANI-POR-03;portable;ANI;Animation;individuel;EMP-010;oui
+PRE-PAR-02;poste fixe partagé;PRE;Préparation;partage;;oui
+ACC-FIX-04;poste fixe;ACC;Accueil;individuel;EMP-005;oui
+ANI-IMP-01;imprimante réseau;ANI;Animation;partage;;oui
+PRE-FIX-02;poste fixe;PRE;Préparation;individuel;EMP-017;oui
+ACC-POR-02;portable;ACC;Accueil;individuel;EMP-006;oui
+ANI-PAR-03;poste fixe partagé;ANI;Animation;partage;;oui
+PRE-FIX-03;poste fixe;PRE;Préparation;individuel;EMP-018;oui
+ACC-IMP-02;imprimante réseau;ACC;Accueil;partage;;oui
+ANI-FIX-02;poste fixe;ANI;Animation;individuel;EMP-011;oui
+PRE-POR-02;portable;PRE;Préparation;individuel;EMP-019;oui
+ACC-PAR-02;poste fixe partagé;ACC;Accueil;partage;;oui
+ANI-FIX-03;poste fixe;ANI;Animation;individuel;EMP-012;oui
+PRE-IMP-02;imprimante réseau;PRE;Préparation;partage;;oui
+ACC-FIX-05;poste fixe;ACC;Accueil;individuel;EMP-020;oui
+ANI-POR-04;portable;ANI;Animation;individuel;EMP-013;oui
+PRE-PAR-03;poste fixe partagé;PRE;Préparation;partage;;oui
+ACC-FIX-06;poste fixe;ACC;Accueil;individuel;EMP-023;oui
+ANI-IMP-02;imprimante réseau;ANI;Animation;partage;;oui
+PRE-FIX-04;poste fixe;PRE;Préparation;individuel;EMP-022;oui
+ACC-POR-03;portable;ACC;Accueil;individuel;EMP-026;oui
+ANI-PAR-04;poste fixe partagé;ANI;Animation;partage;;oui
+PRE-FIX-05;poste fixe;PRE;Préparation;individuel;EMP-025;oui
+ACC-IMP-03;imprimante réseau;ACC;Accueil;partage;;oui
