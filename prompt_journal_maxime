@@ -1,0 +1,43 @@
+# Journal personnel des échanges
+
+## 2026-12-14 16:12 (UTC+01:00)
+
+**Maxime :** Demande de tenir en français un journal personnel de cette conversation, avec les messages de Maxime et les réponses de l’assistant, datés et ajoutés à la suite. Le nom indiqué est Maxime, mais le chemin du fichier était encore un espace réservé. Demande de ne pas inscrire de secrets ni d’informations issues d’autres conversations.
+
+**Assistant IA :** Le nom d’auteur est indiqué comme Maxime, mais le chemin du journal est encore un exemple entre crochets. Quel chemin précis dois-je utiliser, par exemple `journaux/maxime.txt` ?
+
+## 2026-12-14 16:12 (UTC+01:00)
+
+**Maxime :** `prompt_journal_maxime`
+
+**Assistant IA :** J’utiliserai `prompt_journal_maxime` comme fichier du journal. Il n’existait pas ; je l’ai créé et j’y ai consigné cet échange.
+
+## 2026-12-14 16:26 (UTC+01:00)
+
+**Maxime :** fais un git stash et crée une nouvelle branche
+
+**Assistant IA :** La commande `git stash push` n’a trouvé aucune modification suivie à sauvegarder, donc aucun stash n’a été créé. J’ai créé et activé la branche `wip/2026-12-14` depuis `main`. Le journal, qui est non suivi par Git, est resté dans l’arbre de travail.
+
+## 2026-12-15 11:37 (UTC+01:00)
+
+**Maxime :** Génère un regex pour les adresses e-mail à la ligne contenant `$regex_mail` dans `pages_web/reservation.php`.
+
+**Assistant IA :** J’ai remplacé la chaîne vide par `/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/`, qui vérifie la forme générale d’une adresse e-mail.
+
+## 2026-12-15 13:19 (UTC+01:00)
+
+**Maxime :** Avec ce code, le formulaire s’affiche, mais la réponse demandée des lignes 60 à 65 n’apparaît pas. Pourquoi ?
+
+**Assistant IA :** Le traitement dépend de `$_POST['enregistrement']`, mais le bouton Envoyer n’avait pas d’attribut `name="enregistrement"`. Le traitement ne se lançait donc pas et `$form_correct` n’était jamais défini. J’ai aussi signalé que la validation d’e-mail vérifiait `$_POST['nom']` plutôt que `$_POST['email']`.
+
+## 2026-12-15 14:02 (UTC+01:00)
+
+**Maxime :** Demande de mettre à jour le journal des demandes faites jusqu’ici.
+
+**Assistant IA :** J’ai ajouté au journal les demandes du 15 décembre concernant le regex d’adresse e-mail et l’absence d’affichage de la réponse du formulaire, avec les réponses correspondantes.
+
+## 2026-12-15 14:12 (UTC+01:00)
+
+**Maxime :** Demande d’expliquer clairement, pour un projet PHP organisé en MVC avec une base de données, quels éléments peuvent relever de la programmation orientée objet et comment déterminer les classes.
+
+**Assistant IA :** J’ai expliqué que les classes peuvent représenter les objets métier (par exemple `Reservation`), les responsabilités d’accès aux données (`ReservationRepository`), le traitement des requêtes (`ReservationController`) et, si nécessaire, la validation ou les règles métier. Le choix des classes part des responsabilités et des règles du domaine, pas d’une règle « une classe par table/champ ». J’ai appliqué ces idées à la page de réservation du projet et distingué les vues HTML, qui n’ont pas nécessairement besoin d’être des classes.
