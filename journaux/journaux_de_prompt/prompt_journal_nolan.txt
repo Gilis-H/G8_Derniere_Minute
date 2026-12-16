@@ -268,3 +268,9 @@ Date : 2026-12-15 16:48:28
 Nolan : Il demande comment transférer le fichier de bannière vers le switch.
 
 Assistant IA : J’ai repéré dans WebView System Mgmt > File Management l’opération TFTP Get, sur le répertoire `/flash/certified`. J’ai expliqué qu’il faut héberger le fichier dans le répertoire racine d’un serveur TFTP accessible depuis le switch, utiliser TFTP Get avec l’adresse du serveur et le nom du fichier, puis vérifier sa présence avant de le référencer dans Banner File. J’ai précisé que le transfert TFTP est non chiffré et doit être fait sur un réseau isolé, puis que le serveur TFTP doit être arrêté.
+
+---
+Date : 2026-12-16 08:43:56
+Nolan : Il informe que le journal s’appelle désormais `prompt_journal_nolan.txt` et se trouve dans `journaux/journaux_de_prompt/`.
+
+Assistant IA : J’ai vérifié le fichier présent à `C:\Users\berti\Downloads\projet_inter\G8_Derniere_Minute\journaux\journaux_de_prompt\prompt_journal_nolan.txt` et l’utiliserai désormais comme journal. Le chemin réel est un dossier `journaux_de_prompt` contenant le fichier `prompt_journal_nolan.txt`.
