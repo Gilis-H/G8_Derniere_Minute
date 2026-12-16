@@ -1,0 +1,108 @@
+﻿PK = clé primaire (Primary Key)
+FK = clé étrangère (Foreign Key) → table.colonne cible
+Les attributs portant le même numéro de FK forment une seule clé étrangère composée.
+
+Scénario :
+id_scenario [PK]
+nom
+
+Departement :
+code_departement [PK]
+nom
+
+Fonction_employe :
+id_fonction [PK]
+libelle
+
+Employe :
+id_employe [PK]
+matricule
+prenom
+nom
+identifiant_suggere
+code_departement [FK1 → Departement.code_departement]
+id_fonction [FK2 → Fonction_employe.id_fonction]
+
+Animateur :
+id_animateur [PK]
+id_employe [FK3 → Employe.id_employe]
+email
+mot_de_passe_hash
+actif
+fonction
+
+Mallettes :
+id_Mallettes [PK]
+id_scenario [FK4 → Scénario.id_scenario]
+id_animateur [FK5 → Animateur.id_animateur]
+fonction [FK5 → Animateur.fonction]
+
+categories :
+id_cat [PK]
+nom
+
+type_enigme :
+id_type_enigme [PK]
+nom
+
+Enigmes :
+id_Enigme [PK]
+nom_enigme
+consigne
+solution
+id_Mallettes [FK6 → Mallettes.id_Mallettes]
+id_type_enigme [FK7 → type_enigme.id_type_enigme]
+
+Accessoires :
+id_Accessoire [PK]
+nom_accessoire
+operationnel
+commentaire
+id_Mallettes [FK8 → Mallettes.id_Mallettes]
+id_cat [FK9 → categories.id_cat]
+quantite
+id_Enigme [FK10 → Enigmes.id_Enigme]
+
+Client :
+id_client [PK]
+nom
+prenom
+email
+mot_de_passe_hash
+actif
+
+Equipe :
+id_equipe [PK]
+nom_equipe
+id_client [FK11 → Client.id_client]
+
+Affectation :
+id_affectation [PK]
+id_equipe [FK12 → Equipe.id_equipe]
+id_Mallettes [FK13 → Mallettes.id_Mallettes]
+id_scenario [FK13 → Mallettes.id_scenario]
+date_debut
+date_fin
+mallette_en_cours
+
+Reservations :
+id_reservation [PK]
+nom
+prénom
+email
+date_time
+creneau
+id_client [FK14 → Equipe.id_client]
+id_equipe [FK14 → Equipe.id_equipe]
+id_scenario [FK15 → Scénario.id_scenario]
+statut
+client_en_cours
+
+Sceance :
+id_sceance [PK]
+id_reservation [FK17 → Reservations.id_reservation]
+id_animateur [FK16 → Animateur.id_animateur]
+fonction [FK16 → Animateur.fonction]
+id_affectation [FK18 → Affectation.id_affectation]
+id_equipe [FK17 → Reservations.id_equipe] [FK18 → Affectation.id_equipe]
+id_scenario [FK17 → Reservations.id_scenario] [FK18 → Affectation.id_scenario]

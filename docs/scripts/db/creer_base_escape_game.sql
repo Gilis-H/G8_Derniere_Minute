@@ -12,12 +12,42 @@ CREATE TABLE `Scénario` (
   PRIMARY KEY (`id_scenario`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Les fonctions internes ne donnent aucun droit de jeu automatiquement.
+CREATE TABLE Departement (
+  code_departement CHAR(3) NOT NULL PRIMARY KEY,
+  nom VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE Fonction_employe (
+  id_fonction INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  libelle VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE Employe (
+  id_employe INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  matricule VARCHAR(20) NOT NULL UNIQUE,
+  prenom VARCHAR(100) NOT NULL,
+  nom VARCHAR(255) NOT NULL,
+  identifiant_suggere VARCHAR(100) NOT NULL,
+  code_departement CHAR(3) NOT NULL,
+  id_fonction INT UNSIGNED NOT NULL,
+  FOREIGN KEY (code_departement) REFERENCES Departement (code_departement),
+  FOREIGN KEY (id_fonction) REFERENCES Fonction_employe (id_fonction)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO Departement (code_departement, nom) VALUES
+  ('ACC', 'Accueil'), ('ANI', 'Animation'), ('PRE', 'Préparation');
+
+INSERT INTO Fonction_employe (libelle) VALUES
+  ('Responsable'), ('Membre du service'), ('Référent de permanence'),
+  ('Agent d’accueil'), ('Animateur'), ('Agent de préparation');
+
 -- Un rôle obligatoire et exclusif. Les clés composites imposent le rôle
 -- attendu même en cas de modification ultérieure d'un animateur.
 CREATE TABLE Animateur (
   id_animateur INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nom_animateur VARCHAR(255) NOT NULL,
-  prenom VARCHAR(100) NOT NULL,
+  id_employe INT UNSIGNED NOT NULL UNIQUE,
+  FOREIGN KEY (id_employe) REFERENCES Employe (id_employe),
   email VARCHAR(254) NOT NULL UNIQUE,
   mot_de_passe_hash VARCHAR(255) NOT NULL,
   actif BOOLEAN NOT NULL DEFAULT TRUE CHECK (actif IN (0,1)),
@@ -118,7 +148,10 @@ CREATE TABLE Client (
 
 CREATE TABLE Equipe (
   id_equipe INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nom_equipe VARCHAR(100) NOT NULL
+  nom_equipe VARCHAR(100) NOT NULL,
+  id_client INT UNSIGNED NOT NULL,
+  UNIQUE KEY uq_equipe_client (id_equipe, id_client),
+  FOREIGN KEY (id_client) REFERENCES Client (id_client)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Une affectation commence à la remise effective de la mallette.
@@ -138,7 +171,7 @@ CREATE TABLE Affectation (
   FOREIGN KEY (id_Mallettes, id_scenario) REFERENCES Mallettes (id_Mallettes, id_scenario)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Réservation possible avant attribution du matériel et sans compte client.
+-- Réservation possible avant attribution du matériel pour le client référent.
 -- Les coordonnées conservent le contact au moment de la réservation.
 CREATE TABLE Reservations (
   id_reservation INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -147,12 +180,15 @@ CREATE TABLE Reservations (
   email VARCHAR(254) NOT NULL,
   date_time DATETIME NOT NULL,
   creneau VARCHAR(100) NOT NULL,
-  id_client INT UNSIGNED NULL,
+  id_client INT UNSIGNED NOT NULL,
   id_equipe INT UNSIGNED NOT NULL,
   id_scenario INT UNSIGNED NOT NULL,
+  statut ENUM('en_cours','terminee','annulee') NOT NULL DEFAULT 'en_cours',
+  client_en_cours INT UNSIGNED GENERATED ALWAYS AS
+    (IF(statut = 'en_cours', id_client, NULL)) STORED,
+  UNIQUE KEY uq_client_en_cours (client_en_cours),
   UNIQUE KEY uq_reservation_equipe (id_reservation, id_equipe, id_scenario),
-  FOREIGN KEY (id_client) REFERENCES Client (id_client),
-  FOREIGN KEY (id_equipe) REFERENCES Equipe (id_equipe),
+  FOREIGN KEY (id_equipe, id_client) REFERENCES Equipe (id_equipe, id_client),
   FOREIGN KEY (id_scenario) REFERENCES `Scénario` (id_scenario)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -228,5 +264,39 @@ BEGIN
   IF NEW.id_affectation <> OLD.id_affectation OR NEW.id_reservation <> OLD.id_reservation THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La réservation et la remise de la séance sont fixes.';
   END IF;
+END//
+DELIMITER ;
+
+
+-- Appel autonome. Passer NULL pour créer l'équipe lors de la première
+-- réservation, puis son identifiant pour réutiliser cette équipe.
+-- Exemple : CALL reserver_creneau(1, NULL, 'Alpha', 1, '2027-01-03 14:00:00', '14h');
+-- Passer statut à 'terminee' ou 'annulee' pour libérer le client.
+DELIMITER //
+CREATE PROCEDURE reserver_creneau(
+  IN p_client INT UNSIGNED, IN p_equipe INT UNSIGNED, IN p_nom_equipe VARCHAR(100),
+  IN p_scenario INT UNSIGNED, IN p_date DATETIME, IN p_creneau VARCHAR(100)
+)
+BEGIN
+  DECLARE v_equipe INT UNSIGNED;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+  START TRANSACTION;
+  SET v_equipe = p_equipe;
+  IF v_equipe IS NULL THEN
+    INSERT INTO Equipe (nom_equipe, id_client) VALUES (p_nom_equipe, p_client);
+    SET v_equipe = LAST_INSERT_ID();
+  END IF;
+  INSERT INTO Reservations (nom, `prénom`, email, date_time, creneau, id_client, id_equipe, id_scenario)
+    SELECT nom, prenom, email, p_date, p_creneau, id_client, v_equipe, p_scenario
+    FROM Client WHERE id_client = p_client AND actif = TRUE;
+  IF ROW_COUNT() <> 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Client absent ou inactif.';
+  END IF;
+  COMMIT;
+  SELECT LAST_INSERT_ID() AS id_reservation, v_equipe AS id_equipe;
 END//
 DELIMITER ;
