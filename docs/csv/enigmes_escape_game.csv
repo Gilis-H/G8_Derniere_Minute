@@ -1,0 +1,12 @@
+﻿id;titre;type;description;difficulte_1a5;materiel_requis;solution
+ENI01;Les nombres cachés;Observation;Trois chiffres cachés dans les illustrations donnent le code;1;ACC01;472
+ENI02;Le message invisible;Révélation;Une feuille blanche cache un mot à l'encre invisible;1;"ACC08;ACC09";NORD
+ENI03;Calcul de symboles;Logique;"Chaque symbole vaut un chiffre ; le résultat ouvre le cadenas";3;ACC02;1985
+ENI04;Le chiffre de César;Décodage;Un mot chiffré avec un décalage de 3 lettres;2;"ACC03;ACC13";CLEFS
+ENI05;Le chemin fléché;Orientation;Suivre des directions sur un plan pour obtenir la séquence;3;ACC04;↑ → ↓ ↓ ←
+ENI06;La clé cachée;Fouille;La clé du cadenas est glissée dans la couverture d'un carnet;1;ACC05;Trouver la clé
+ENI07;Écriture miroir;Révélation;Un texte écrit à l'envers se lit avec le miroir;1;ACC11;Le temps est la clé
+ENI08;Le micro-texte;Observation;Un texte minuscule n'est lisible qu'à la loupe;2;ACC10;Page 12
+ENI09;Le filtre rouge;Révélation;Un chiffre noyé dans des hachures apparaît avec le filtre;1;ACC12;9
+ENI10;La grille perforée;Décodage;La grille posée sur une page isole un mot;2;ACC14;SABLE
+ENI11;Le coffre final;Méta-énigme;Combiner les résultats précédents pour ouvrir le coffre;4;"ACC07;ACC15";Code final

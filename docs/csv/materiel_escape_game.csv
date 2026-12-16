@@ -1,0 +1,16 @@
+﻿id;nom;categorie;description;quantite
+ACC01;Cadenas à code 3 chiffres;Verrouillage;Cadenas à combinaison numérique;2
+ACC02;Cadenas à code 4 chiffres;Verrouillage;Cadenas à combinaison numérique;2
+ACC03;Cadenas à lettres;Verrouillage;Cadenas à combinaison alphabétique;1
+ACC04;Cadenas directionnel;Verrouillage;S'ouvre avec une séquence de flèches;1
+ACC05;Cadenas à clé;Verrouillage;Cadenas classique avec clé à cacher;1
+ACC06;Boîte cadenassable;Contenant;Petite boîte en bois avec moraillon;2
+ACC07;Coffret final;Contenant;Coffre principal contenant la récompense;1
+ACC08;Lampe UV;Révélation;Révèle l'encre invisible;1
+ACC09;Stylo encre invisible;Révélation;Écrit des messages visibles aux UV;1
+ACC10;Loupe;Révélation;Lecture de micro-textes;1
+ACC11;Miroir;Révélation;Lecture d'un texte écrit en miroir;1
+ACC12;Filtre rouge;Révélation;Calque révélant un message caché;1
+ACC13;Disque de César;Décodage;Disque pour chiffrer/déchiffrer par décalage;1
+ACC14;Grille perforée;Décodage;Cache à superposer sur un texte;1
+ACC15;Sablier ou minuteur;Gestion du jeu;Matérialise le temps restant;1
