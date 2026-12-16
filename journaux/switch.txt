@@ -1,3 +1,8 @@
+=============================================
+||             Journal SWITCH	           ||
+=============================================
+
+J-2:
 ! Identification
 system name SW-Projet
 
@@ -144,4 +149,11 @@ swlog console level info
 ! DHCP Server :
 ! Stack Split-Protection Helper :
 ! Openflow :
-->
+
+
+
+J-2:
+-------------------
+login: admin
+mdp: root1234
+-------------------

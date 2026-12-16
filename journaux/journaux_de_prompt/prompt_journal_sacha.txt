@@ -2182,3 +2182,216 @@ BitLocker sur le disque externe s'il quitte la salle.
 
 
 
+"Utilisateur":
+sur le switch ceci est configuré:
+
+! Stack Manager :
+! Chassis :
+system name SW-Projet
+system daylight savings time disable
+! Configuration:
+! VLAN :
+vlan 1 enable name "VLAN 1"
+vlan 10 enable name "Serveurs"
+vlan 10 port default 1/1
+vlan 10 port default 1/2
+vlan 10 port default 1/3
+vlan 10 port default 1/4
+vlan 20 enable name "Accueil"
+vlan 20 port default 1/5
+vlan 20 port default 1/6
+vlan 20 port default 1/7
+vlan 20 port default 1/8
+vlan 20 port default 1/9
+vlan 20 port default 1/10
+vlan 20 port default 1/11
+vlan 20 port default 1/12
+vlan 20 port default 1/13
+vlan 20 port default 1/14
+vlan 20 port default 1/15
+vlan 20 port default 1/16
+vlan 20 port default 1/17
+vlan 20 port default 1/18
+vlan 30 enable name "Animation"
+vlan 30 port default 1/19
+vlan 30 port default 1/20
+vlan 30 port default 1/21
+vlan 30 port default 1/22
+vlan 30 port default 1/23
+vlan 30 port default 1/24
+vlan 30 port default 1/25
+vlan 30 port default 1/26
+vlan 30 port default 1/27
+vlan 30 port default 1/28
+vlan 30 port default 1/29
+vlan 30 port default 1/30
+vlan 30 port default 1/31
+vlan 30 port default 1/32
+vlan 40 enable name "Preparation"
+vlan 40 port default 1/33
+vlan 40 port default 1/34
+vlan 40 port default 1/35
+vlan 40 port default 1/36
+vlan 40 port default 1/37
+vlan 40 port default 1/38
+vlan 40 port default 1/39
+vlan 40 port default 1/40
+vlan 40 port default 1/41
+vlan 40 port default 1/42
+vlan 40 port default 1/43
+vlan 40 port default 1/44
+vlan 40 port default 1/45
+vlan 40 port default 1/46
+! VLAN SL:
+! IP :
+ip service ftp
+ip service ssh
+no ip service telnet
+ip service udp-relay
+ip service http
+ip service network-time
+ip service snmp
+ip service secure-http
+ip interface "mgmt" address 192.168.1.10 mask 255.255.255.0 vlan 1 ifindex 1
+ip interface "vlan10" address 192.168.10.1 mask 255.255.255.248 vlan 10 ifindex 2
+ip interface "vlan20" address 192.168.20.1 mask 255.255.255.224 vlan 20 ifindex 3
+ip interface "vlan30" address 192.168.30.1 mask 255.255.255.224 vlan 30 ifindex 4
+ip interface "vlan40" address 192.168.40.1 mask 255.255.255.224 vlan 40 ifindex 5
+! IPMS :
+! AAA :
+aaa authentication http "local"
+! PARTM :
+! 802.1x :
+! QOS :
+! Policy manager :
+! Session manager :
+! SNMP :
+! RIP :
+! IPv6 :
+! IP multicast :
+! IPRM :
+! RIPng :
+! Health monitor :
+health threshold temperature 78
+! Interface :
+! Udld :
+! Port Mapping :
+! Link Aggregate :
+! VLAN AGG:
+! 802.1Q :
+! Spanning tree :
+bridge mode 1x1
+! Bridging :
+! Bridging :
+! Port mirroring :
+! UDP Relay :
+ip helper address 192.168.10.3
+! System service :
+swlog console level info
+! SSH :
+! VRRP :
+! Web :
+! AMAP :
+! Lan  Power :
+! NTP :
+! RDP :
+! VLAN STACKING:
+! EFM-OAM :
+! SAA :
+! Loopback-detection :
+! ERP :
+! TEST-OAM :
+! DHL :
+! LLDP :
+! DHCP Server :
+! Stack Split-Protection Helper :
+! Openflow :
+
+que puis je ajouter d'autre notamment niveau sécu. pour rappel serveur windows connecter au switch, serveur linux qui garde le site et la db connecter au switch et différente vlan pour les utilisteurs qui se connect au switch. 
+
+avant de faire quoi que ce soit dit moi juste ce que je POURRAIS ajouter sur le switch
+
+
+
+"Assistant":
+Ce que tu pourrais ajouter sur le switch
+
+Je ne propose que des pistes, rien n'est à appliquer pour l'instant. Ton snapshot montre que le Telnet est déjà coupé et que le SSH est actif.
+
+1. Administration du switch
+
+Tes services ftp, http et snmp sont encore actifs, alors que ce sont les plus exposés.
+
+Piste	Intérêt	Risque
+Désactiver ftp et http (garder ssh et secure-http)	Supprime les accès en clair	Faible
+Changer le mot de passe admin par défaut	Priorité n°1	Aucun, mais ne l'oublie pas
+Politique de mots de passe (longueur, complexité)	Comptes plus robustes	Faible
+Verrouillage après échecs de connexion	Contre le brute force	Un blocage possible en cas d'erreurs
+Timeout de session et bannière d'avertissement	Bonne pratique, facile à justifier	Aucun
+Sécuriser ou couper snmp (communautés par défaut)	Évite la lecture de la config par le réseau	Faible
+Limiter l'administration au VLAN 10 par une ACL	Seuls les serveurs administrent le switch	Risque de se bloquer si c'est mal fait
+NTP vers le serveur Windows	Horodatage cohérent des logs	Aucun
+2. Sécurité des ports
+Piste	Intérêt	Risque
+Désactiver les ports inutilisés (1/47 à 1/50)	Réduit la surface d'attaque	Aucun
+Port-security (limite de MAC par port)	Contre le branchement d'un switch ou d'un PC non prévu	Pas sur les ports serveurs : les VM présentent plusieurs MAC
+Protection BPDU	Coupe un port qui reçoit un faux switch	Faible
+Détection de boucle	Évite une boucle de câblage	Faible
+Limitation du broadcast (storm control)	Contre les tempêtes réseau	Faible
+Spanning tree : ports utilisateurs en mode « edge »	Mise en service plus rapide, plus sûre	Faible
+3. Protection du DHCP
+Piste	Intérêt	Risque
+DHCP snooping	Bloque un faux serveur DHCP	Élevé : mal réglé, il bloque les réponses légitimes
+Protection contre l'usurpation ARP	Contre le détournement du trafic	Moyen
+Filtrage d'adresse source (IP source guard)	Un poste ne peut pas emprunter une autre IP	Moyen, dépend du snooping
+
+Ces trois protections se règlent ensemble, et il faut déclarer le port du serveur Windows comme « de confiance ». À faire en dernier.
+
+4. Filtrage entre VLAN (ACL)
+
+C'est ce qui protège réellement tes serveurs :
+
+Piste	Intérêt
+Clients vers Linux : web seulement	Le site reste accessible, ni SSH ni base de données depuis les postes
+Clients vers Windows : services du domaine seulement	Pas de RDP ni de WinRM depuis les postes
+Isolation entre départements	Accueil, Animation et Préparation ne se voient pas
+Autoriser le ping vers les serveurs	Dépannage
+Refuser les services d'administration vers le switch	Complète le point 1
+
+Les choix d'isolation sont à valider avec le client : par exemple, un partage d'imprimante entre départements les fait tomber.
+
+5. Le réseau visiteurs (lacune du cahier des charges)
+
+Le sujet demande du DHCP « aux appareils du réseau visiteurs simulé ». Il manque donc :
+
+un VLAN visiteurs (par exemple le 50), avec son interface IP, son scope DHCP et sa place dans le plan d'adressage ;
+des ACL qui l'isolent du réseau interne, avec accès limité à Internet ou à l'extranet.
+
+C'est la seule piste de cette liste que je qualifierais de nécessaire pour le sujet.
+
+6. Gestion et supervision
+Piste	Intérêt
+Journalisation vers un serveur (syslog)	Garder les événements hors du switch, utile pour une analyse après incident
+Niveau de logs adapté	Moins de bruit sur la console
+LLDP	Cartographie des équipements branchés
+Déplacer la gestion hors du VLAN 1	Ton interface mgmt est sur le VLAN par défaut : mieux vaut un VLAN de gestion dédié ou le VLAN 10
+7. Pistes avancées, facultatives
+Piste	Remarque
+802.1X (authentification des postes)	S'appuie sur l'AD et un serveur NPS/RADIUS sur le Windows. Très cohérent avec ton projet, mais lourd à mettre en place. À réserver si tu as du temps.
+Trunk et agrégation (LACP)	Inutile tant qu'aucun autre switch ou hôte multi-VLAN n'est branché. Tes serveurs sont en accès simple.
+Mon ordre de priorité
+Mot de passe admin, désactivation de ftp et http, snmp revu.
+Ports inutilisés coupés, protection BPDU.
+ACL de protection des serveurs.
+VLAN visiteurs.
+Port-security, journalisation, NTP.
+DHCP snooping en dernier, après validation complète du DHCP.
+Rappel utile
+
+Sauvegarde après chaque bloc avec copy running certified. Chaque règle de filtrage se teste avec un PC par VLAN avant de passer à la suivante.
+
+Dis-moi lesquelles tu veux retenir, et je te prépare le script correspondant dans le bon ordre.
+
+
+
+""
