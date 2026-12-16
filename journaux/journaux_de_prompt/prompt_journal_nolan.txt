@@ -280,3 +280,9 @@ Date : 2026-12-16 08:49:41
 Nolan : Il doit héberger sur Linux les applications Web, la base de données et leurs fichiers, publier l’intranet et l’extranet sous des noms distincts, filtrer les services par le pare-feu local et journaliser les événements utiles.
 
 Assistant IA : J’ai expliqué qu’il faut séparer les deux hôtes virtuels, maintenir la base non exposée (idéalement accessible uniquement en local ou depuis le réseau applicatif), autoriser au pare-feu seulement HTTP/HTTPS selon les clients, et prévoir des journaux Apache, système et pare-feu avec rotation. J’ai demandé de préciser les applications, la base, les noms DNS et la portée réseau avant de proposer les commandes exactes.
+
+---
+Date : 2026-12-16 08:49:41
+Nolan : Les applications sont Apache et MySQL. Un DNS est probablement disponible. L’intranet doit être accessible aux hôtes de l’entreprise et l’extranet est à publier ; il ne faut plus tenir compte du réseau de l’école. La VM a `eth0 192.168.10.2/29` et `eth1 172.22.85.177/20`. `firewalld` est actif. `ss -tulpn` montre SSH sur 22 et Apache sur 80, aucun MySQL en écoute.
+
+Assistant IA : J’ai relevé qu’Apache écoute déjà sur le port 80, que SSH est en écoute sur 22 et qu’aucun serveur MySQL n’écoute actuellement. J’ai expliqué que `eth1` est vraisemblablement le réseau Hyper-V Default Switch, lequel ne suffit pas à publier un service vers Internet. J’ai demandé de confirmer les noms DNS, la portée souhaitée pour l’extranet et la présence d’une adresse publique/NAT avant d’ouvrir des ports ou de configurer les VirtualHosts.
