@@ -286,3 +286,15 @@ Date : 2026-12-16 08:49:41
 Nolan : Les applications sont Apache et MySQL. Un DNS est probablement disponible. L’intranet doit être accessible aux hôtes de l’entreprise et l’extranet est à publier ; il ne faut plus tenir compte du réseau de l’école. La VM a `eth0 192.168.10.2/29` et `eth1 172.22.85.177/20`. `firewalld` est actif. `ss -tulpn` montre SSH sur 22 et Apache sur 80, aucun MySQL en écoute.
 
 Assistant IA : J’ai relevé qu’Apache écoute déjà sur le port 80, que SSH est en écoute sur 22 et qu’aucun serveur MySQL n’écoute actuellement. J’ai expliqué que `eth1` est vraisemblablement le réseau Hyper-V Default Switch, lequel ne suffit pas à publier un service vers Internet. J’ai demandé de confirmer les noms DNS, la portée souhaitée pour l’extranet et la présence d’une adresse publique/NAT avant d’ouvrir des ports ou de configurer les VirtualHosts.
+
+---
+Date : 2026-12-16 11:43:02
+Nolan : Il demande comment utiliser des clés pour se connecter en SSH.
+
+Assistant IA : J’ai donné la procédure Windows vers AlmaLinux : générer une clé Ed25519 avec `ssh-keygen`, transmettre uniquement la clé publique à `~/.ssh/authorized_keys` du compte Linux, protéger les permissions du dossier/fichier, puis tester avec `ssh -i`. J’ai insisté pour garder la clé privée secrète et ne pas désactiver l’authentification par mot de passe avant d’avoir testé la connexion par clé et conservé un accès console/de secours.
+
+---
+Date : 2026-12-16 11:46:58
+Nolan : Il confirme que la connexion SSH avec la clé fonctionne.
+
+Assistant IA : J’ai recommandé comme étape de durcissement facultative de désactiver l’authentification SSH par mot de passe uniquement après avoir testé la clé dans une nouvelle session et gardé la console Hyper-V ouverte. J’ai proposé un drop-in sshd, la validation avec `sshd -t`, le rechargement du service, puis une nouvelle vérification de connexion par clé.
