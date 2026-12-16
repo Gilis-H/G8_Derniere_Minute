@@ -16,7 +16,7 @@ class ReservationService
     );
 
     /**
-     * Reçoit le modèle qui sera appelé pour lire les créneaux occupés et enregistrer.
+     * Reçoit le modèle qui lira les créneaux occupés pour une date et un scénario, puis enregistrera.
      */
     public function __construct($reservationModele = null)
     {
@@ -34,30 +34,38 @@ class ReservationService
     }
 
     /**
-     * Appelle le modèle pour lire les créneaux occupés, puis calcule les créneaux libres.
+     * Appelle le modèle pour lire les créneaux occupés pour une date et un scénario, puis filtre.
      */
-    public function obtenirCreneauxDisponibles($date)
+    public function obtenirCreneauxDisponibles($date, $scenario)
     {
         if (!$this->dateEstValide($date)) {
             throw new InvalidArgumentException('La date fournie n’est pas valide.');
+        }
+
+        if (!is_string($scenario) || trim($scenario) === '') {
+            throw new InvalidArgumentException('Un scénario valide est requis pour rechercher les créneaux.');
         }
 
         if (!$this->modeleDisponible()) {
             throw new LogicException('Le modèle de réservation n’est pas configuré.');
         }
 
-        $creneauxOccupes = $this->reservationModele->trouverCreneauxOccupes($date);
+        $creneauxOccupes = $this->reservationModele->trouverCreneauxOccupes($date, $scenario);
 
-        return $this->calculerCreneauxDisponibles($date, $creneauxOccupes);
+        return $this->calculerCreneauxDisponibles($date, $scenario, $creneauxOccupes);
     }
 
     /**
-     * Retire les créneaux occupés des horaires proposés par le service.
+     * Retire les créneaux occupés pour ce scénario des horaires proposés par le service.
      */
-    public function calculerCreneauxDisponibles($date, $creneauxOccupes)
+    public function calculerCreneauxDisponibles($date, $scenario, $creneauxOccupes)
     {
         if (!$this->dateEstValide($date)) {
             throw new InvalidArgumentException('La date fournie n’est pas valide.');
+        }
+
+        if (!is_string($scenario) || trim($scenario) === '') {
+            throw new InvalidArgumentException('Un scénario valide est requis pour calculer les créneaux.');
         }
 
         $creneauxOccupes = $this->normaliserCreneaux($creneauxOccupes);
@@ -74,7 +82,7 @@ class ReservationService
             throw new InvalidArgumentException('Les données de réservation doivent être un tableau.');
         }
 
-        $champs = array('prenom', 'nom', 'email', 'date', 'creneau');
+        $champs = array('prenom', 'nom', 'email', 'date', 'creneau', 'scenario');
 
         foreach ($champs as $champ) {
             if (!isset($donneesValidees[$champ]) || !is_string($donneesValidees[$champ]) || trim($donneesValidees[$champ]) === '') {
@@ -91,7 +99,8 @@ class ReservationService
             $donneesValidees['nom'],
             $donneesValidees['email'],
             $donneesValidees['date'],
-            $donneesValidees['creneau']
+            $donneesValidees['creneau'],
+            $donneesValidees['scenario']
         );
     }
 

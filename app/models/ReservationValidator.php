@@ -2,8 +2,19 @@
 
 class ReservationValidator
 {
+    // Liste blanche pour le scenario
+    private $scenariosAutorises = array(
+        'pole nord',
+        'espion',
+        'zombie',
+        'prison',
+        'braquage',
+        'ecole',
+        'ferme'
+    );
+
     /**
-     * Nettoie et valide les champs du formulaire; le contrôleur appelle cette méthode avant le service.
+     * Nettoie et valide les champs; le contrôleur appelle cette méthode avant le service.
      */
     public function valider($donnees)
     {
@@ -12,10 +23,15 @@ class ReservationValidator
             'nom' => '',
             'email' => '',
             'date' => '',
-            'creneau' => ''
+            'creneau' => '',
+            'scenario' => ''
         );
 
         foreach ($valeurs as $champ => $valeur) {
+            if ($champ === 'scenario') {
+                continue;
+            }
+
             if (isset($donnees[$champ]) && is_string($donnees[$champ])) {
                 $valeurs[$champ] = strip_tags(trim($donnees[$champ]));
             }
@@ -46,6 +62,15 @@ class ReservationValidator
 
         if ($valeurs['creneau'] === '') {
             $erreurs['creneau'] = 'Veuillez choisir un créneau horaire.';
+        }
+
+        $validationScenario = $this->validerScenario(
+            isset($donnees['scenario']) ? $donnees['scenario'] : ''
+        );
+        $valeurs['scenario'] = $validationScenario['valeur'];
+
+        if ($validationScenario['erreur'] !== null) {
+            $erreurs['scenario'] = $validationScenario['erreur'];
         }
 
         return array(
@@ -86,5 +111,35 @@ class ReservationValidator
             'valeur' => $valeur,
             'erreur' => null
         );
+    }
+
+    /**
+     * Accepte uniquement un scénario de la liste blanche utilisée par le formulaire.
+     */
+    public function validerScenario($scenario)
+    {
+        $valeur = is_string($scenario) ? trim($scenario) : '';
+
+        if (!in_array($valeur, $this->scenariosAutorises, true)) {
+            return array(
+                'valeur' => $valeur,
+                'erreur' => $valeur === ''
+                    ? 'Veuillez choisir un scénario.'
+                    : 'Le scénario choisi n’est pas autorisé.'
+            );
+        }
+
+        return array(
+            'valeur' => $valeur,
+            'erreur' => null
+        );
+    }
+
+    /**
+     * Fournit à la vue les options issues de la même liste que la validation.
+     */
+    public function obtenirScenariosAutorises()
+    {
+        return $this->scenariosAutorises;
     }
 }

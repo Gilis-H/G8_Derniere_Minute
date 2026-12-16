@@ -2,7 +2,7 @@
 /* La vue reçoit l'état préparé par le contrôleur; elle n'appelle ni service ni modèle. */
 ?>
 <?php if ($form_correct): ?>
-    <p role="status">La réservation de <?= htmlspecialchars($reservation->getPrenom(), ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($reservation->getNom(), ENT_QUOTES, 'UTF-8') ?> est confirmée.</p>
+    <p role="status">La réservation de <?= htmlspecialchars($reservation->getPrenom(), ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($reservation->getNom(), ENT_QUOTES, 'UTF-8') ?> pour le scénario « <?= htmlspecialchars($reservation->getScenario(), ENT_QUOTES, 'UTF-8') ?> » est confirmée.</p>
 
 <?php elseif ($etape === 'date'): ?>
     <form action="reservation.php" method="get">
@@ -14,12 +14,25 @@
             <?php if (isset($erreurs['date'])): ?>
                 <p class="erreur"><?= htmlspecialchars($erreurs['date'], ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>
+            <label for="scenario">Scénario:</label>
+            <select id="scenario" name="scenario" required>
+                <option value="">Choisir un scénario</option>
+                <?php foreach ($scenarios_autorises as $scenarioAutorise): ?>
+                    <option value="<?= htmlspecialchars($scenarioAutorise, ENT_QUOTES, 'UTF-8') ?>"<?= $scenario === $scenarioAutorise ? ' selected' : '' ?>>
+                        <?= htmlspecialchars($scenarioAutorise, ENT_QUOTES, 'UTF-8') ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <?php if (isset($erreurs['scenario'])): ?>
+                <p class="erreur"><?= htmlspecialchars($erreurs['scenario'], ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
             <button type="submit">Afficher les disponibilités</button>
         </fieldset>
     </form>
 
 <?php elseif ($etape === 'creneaux'): ?>
     <p>Date choisie : <?= htmlspecialchars($date, ENT_QUOTES, 'UTF-8') ?></p>
+    <p>Scénario choisi : <?= htmlspecialchars($scenario, ENT_QUOTES, 'UTF-8') ?></p>
 
     <?php if ($message_disponibilites !== ''): ?>
         <p role="status"><?= htmlspecialchars($message_disponibilites, ENT_QUOTES, 'UTF-8') ?></p>
@@ -33,6 +46,15 @@
             <input type="hidden" name="etape" value="creneaux">
             <label for="date">Date de la séance:</label>
             <input id="date" type="date" name="date" value="<?= htmlspecialchars($date, ENT_QUOTES, 'UTF-8') ?>" required>
+            <label for="scenario">Scénario:</label>
+            <select id="scenario" name="scenario" required>
+                <option value="">Choisir un scénario</option>
+                <?php foreach ($scenarios_autorises as $scenarioAutorise): ?>
+                    <option value="<?= htmlspecialchars($scenarioAutorise, ENT_QUOTES, 'UTF-8') ?>"<?= $scenario === $scenarioAutorise ? ' selected' : '' ?>>
+                        <?= htmlspecialchars($scenarioAutorise, ENT_QUOTES, 'UTF-8') ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
             <button type="submit">Afficher les disponibilités</button>
         </fieldset>
     </form>
@@ -43,7 +65,9 @@
             <legend>Compléter la réservation</legend>
             <input type="hidden" name="etape" value="enregistrement">
             <input type="hidden" name="date" value="<?= htmlspecialchars($date, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="scenario" value="<?= htmlspecialchars($scenario, ENT_QUOTES, 'UTF-8') ?>">
             <p>Date de la séance : <?= htmlspecialchars($date, ENT_QUOTES, 'UTF-8') ?></p>
+            <p>Scénario : <?= htmlspecialchars($scenario, ENT_QUOTES, 'UTF-8') ?></p>
 
             <label for="creneau">Créneau horaire d'une heure :</label>
             <select id="creneau" name="creneau" required>

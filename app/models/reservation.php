@@ -7,17 +7,19 @@ class Reservation
     private $email;
     private $date;
     private $creneau;
+    private $scenario;
 
     /**
-     * Reçoit les valeurs préparées par ReservationService pour représenter une réservation.
+     * Reçoit les valeurs préparées par ReservationService, dont le scénario choisi.
      */
-    public function __construct($prenom, $nom, $email, $date, $creneau)
+    public function __construct($prenom, $nom, $email, $date, $creneau, $scenario)
     {
         $this->prenom = $prenom;
         $this->nom = $nom;
         $this->email = $email;
         $this->date = $date;
         $this->creneau = $creneau;
+        $this->scenario = $scenario;
     }
 
     /** Expose le prénom à la vue et à ReservationModele pour l'enregistrement. */
@@ -50,6 +52,12 @@ class Reservation
         return $this->creneau;
     }
 
+    /** Expose le scénario sélectionné au service et au futur ReservationModele. */
+    public function getScenario()
+    {
+        return $this->scenario;
+    }
+
     /** Exporte les données de l'entité en tableau, notamment pour ReservationModele. */
     public function toArray()
     {
@@ -58,7 +66,8 @@ class Reservation
             'nom' => $this->nom,
             'email' => $this->email,
             'date' => $this->date,
-            'creneau' => $this->creneau
+            'creneau' => $this->creneau,
+            'scenario' => $this->scenario
         );
     }
 }

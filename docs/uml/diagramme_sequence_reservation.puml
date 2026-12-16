@@ -16,20 +16,20 @@ VFR --> C : HTML du formulaire
 C --> FR : page du questionnaire
 FR --> U : affiche le formulaire
 
-U -> FR : choisit une date et soumet le premier formulaire
-FR -> C : GET /reservation?etape=creneaux&date=...
-C -> VAL : validerDate(date)
-VAL --> C : date valide ou erreur
+U -> FR : choisit une date et un scénario puis soumet le premier formulaire
+FR -> C : GET /reservation?etape=creneaux&date=...&scenario=...
+C -> VAL : validerDate(date), validerScenario(scenario)
+VAL --> C : date et scénario valides ou erreurs
 
-alt date invalide
+alt date ou scénario invalide
     C -> VFR : afficher le premier formulaire avec une erreur
     VFR --> C : HTML du formulaire de date
     C --> FR : page avec l'erreur
     FR --> U : affiche l'erreur
 else date valide
-    C -> S : obtenirCreneauxDisponibles(date)
-    S -> REP : trouverCreneauxOccupes(date)
-    REP -> BD : SELECT créneaux réservés pour cette date
+    C -> S : obtenirCreneauxDisponibles(date, scénario)
+    S -> REP : trouverCreneauxOccupes(date, scénario)
+    REP -> BD : SELECT créneaux réservés pour cette date et ce scénario
     BD --> REP : créneaux occupés
     REP --> S : créneaux occupés
     S -> S : retirer les créneaux occupés des horaires proposés
@@ -41,7 +41,7 @@ else date valide
 end
 
 U -> FR : choisit un créneau, complète les champs et soumet
-FR -> C : POST (prénom, nom, e-mail, date, créneau)
+FR -> C : POST (prénom, nom, e-mail, date, scénario, créneau)
 C -> VAL : valider(données)
 VAL --> C : données validées ou erreurs
 
@@ -52,7 +52,7 @@ alt données invalides
     FR --> U : affiche les erreurs
 else données valides
     C -> S : réserver(données validées)
-    S -> R : créer(données validées)
+    S -> R : créer(données validées, scénario)
     R --> S : réservation
     S -> REP : enregistrerSiDisponible(réservation)
     REP -> BD : INSERT avec protection contre le doublon date/créneau

@@ -20,11 +20,11 @@ class ReservationController
     }
 
     /**
-     * Délègue au service la recherche des créneaux, sans interroger le modèle directement.
+     * Délègue au service la recherche des créneaux par date et scénario.
      */
-    public function obtenirCreneauxDisponibles($date)
+    public function obtenirCreneauxDisponibles($date, $scenario)
     {
-        return $this->reservationService->obtenirCreneauxDisponibles($date);
+        return $this->reservationService->obtenirCreneauxDisponibles($date, $scenario);
     }
 
     /**
@@ -39,23 +39,36 @@ class ReservationController
             'email' => '',
             'date' => '',
             'creneau' => '',
+            'scenario' => '',
             'erreurs' => array(),
             'form_correct' => false,
             'reservation' => null,
             'etape' => 'date',
             'creneaux_disponibles' => array(),
             'disponibilites_configurees' => false,
-            'message_disponibilites' => ''
+            'message_disponibilites' => '',
+            'scenarios_autorises' => $this->reservationValidator->obtenirScenariosAutorises()
         );
 
         if ($methode === 'GET' && isset($requete['etape']) && $requete['etape'] === 'creneaux') {
             $validationDate = $this->reservationValidator->validerDate(
                 isset($requete['date']) ? $requete['date'] : ''
             );
+            $validationScenario = $this->reservationValidator->validerScenario(
+                isset($requete['scenario']) ? $requete['scenario'] : ''
+            );
             $etat['date'] = $validationDate['valeur'];
+            $etat['scenario'] = $validationScenario['valeur'];
 
             if ($validationDate['erreur'] !== null) {
                 $etat['erreurs']['date'] = $validationDate['erreur'];
+            }
+
+            if ($validationScenario['erreur'] !== null) {
+                $etat['erreurs']['scenario'] = $validationScenario['erreur'];
+            }
+
+            if (!empty($etat['erreurs'])) {
                 return $etat;
             }
 
@@ -66,7 +79,7 @@ class ReservationController
                 return $etat;
             }
 
-            $etat['creneaux_disponibles'] = $this->obtenirCreneauxDisponibles($etat['date']);
+            $etat['creneaux_disponibles'] = $this->obtenirCreneauxDisponibles($etat['date'], $etat['scenario']);
             $etat['disponibilites_configurees'] = true;
 
             if (!empty($etat['creneaux_disponibles'])) {
@@ -86,6 +99,7 @@ class ReservationController
         $etat['email'] = $validation['valeurs']['email'];
         $etat['date'] = $validation['valeurs']['date'];
         $etat['creneau'] = $validation['valeurs']['creneau'];
+        $etat['scenario'] = $validation['valeurs']['scenario'];
         $etat['erreurs'] = $validation['erreurs'];
         $etat['etape'] = 'reservation';
 
@@ -97,13 +111,20 @@ class ReservationController
                 return $etat;
             }
 
+            $validationScenario = $this->reservationValidator->validerScenario($etat['scenario']);
+            if ($validationScenario['erreur'] !== null) {
+                $etat['etape'] = 'date';
+                $etat['scenario'] = $validationScenario['valeur'];
+                return $etat;
+            }
+
             if (!$this->reservationService->modeleDisponible()) {
                 $etat['etape'] = 'creneaux';
                 $etat['message_disponibilites'] = 'La vérification des créneaux sera disponible lorsque le modèle de réservation sera connecté.';
                 return $etat;
             }
 
-            $etat['creneaux_disponibles'] = $this->obtenirCreneauxDisponibles($etat['date']);
+            $etat['creneaux_disponibles'] = $this->obtenirCreneauxDisponibles($etat['date'], $etat['scenario']);
             $etat['disponibilites_configurees'] = true;
             if (empty($etat['creneaux_disponibles'])) {
                 $etat['etape'] = 'creneaux';
@@ -120,7 +141,7 @@ class ReservationController
             return $etat;
         }
 
-        $etat['creneaux_disponibles'] = $this->obtenirCreneauxDisponibles($etat['date']);
+        $etat['creneaux_disponibles'] = $this->obtenirCreneauxDisponibles($etat['date'], $etat['scenario']);
         $etat['disponibilites_configurees'] = true;
 
         if (!in_array($etat['creneau'], $etat['creneaux_disponibles'], true)) {
@@ -133,7 +154,7 @@ class ReservationController
         if (!$this->reservationService->enregistrerSiDisponible($etat['reservation'])) {
             $etat['reservation'] = null;
             $etat['erreurs']['creneau'] = 'Ce créneau vient d’être réservé. Veuillez en choisir un autre.';
-            $etat['creneaux_disponibles'] = $this->obtenirCreneauxDisponibles($etat['date']);
+            $etat['creneaux_disponibles'] = $this->obtenirCreneauxDisponibles($etat['date'], $etat['scenario']);
             if (empty($etat['creneaux_disponibles'])) {
                 $etat['etape'] = 'creneaux';
                 $etat['message_disponibilites'] = 'Aucun créneau disponible à cette date.';
