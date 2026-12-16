@@ -22,3 +22,7 @@ installation de httpd (sudo dnf install)
 ajout d'un index.html dans var/www/html/
 
 une page s'affiche quand on tape l'ip du serveur (192.168.10.2) dans une url.
+
+ajout des services necessaire pour le serveur web
+
+connexion en ssh avec une clé publique possible
