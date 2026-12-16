@@ -1891,3 +1891,165 @@ La suite logique est la GPO des lecteurs réseau, qui rend les partages visibles
 
 
 
+"Utilisateurs":
+montre moi comment s'occuper de la sauvegarde du serveur pour les back up, activé les back up et fiare en sorte que si il y'a un probleme quelque part on sait remettre le serveur sur pied des que possible. de facon clair net et précis
+
+
+
+"Assistant":
+Les étapes Hyper-V en français
+
+Seules les étapes faites dans Hyper-V changent. Dans le serveur Windows, Server Manager, Disk Management et Windows Server Backup restent en anglais, comme dans ma procédure.
+
+Ajouter le disque de sauvegarde
+Ouvre le Gestionnaire Hyper-V.
+Clic droit sur la VM du serveur Windows, puis Paramètres....
+Dans la colonne de gauche, clique sur Contrôleur SCSI.
+Sélectionne Disque dur, puis clique sur Ajouter.
+Clique sur Nouveau pour lancer l'assistant Nouveau disque dur virtuel.
+Format du disque : VHDX.
+Type de disque : Taille dynamique.
+Nom et emplacement : nomme-le Sauvegarde_srv et choisis un dossier sur un disque de ton PC qui a de la place.
+Configurer le disque : Créer un disque dur virtuel vide et indique la taille, au moins 2 fois les données du serveur (par exemple 100 Go).
+Terminer, puis OK dans les paramètres.
+
+Le disque s'ajoute à chaud sur le contrôleur SCSI, sans éteindre la VM. Il apparaît ensuite dans Disk Management du serveur, à mettre en ligne et à initialiser comme décrit.
+
+Exporter la VM (copie hors du serveur)
+Clic droit sur la VM, puis Exporter....
+Choisis un dossier sur un disque externe ou un autre PC.
+Clique sur Exporter.
+
+Le dossier créé contient la VM complète. Fais-le avant un changement majeur, puis chaque mois.
+
+Importer la VM (si elle est perdue)
+Gestionnaire Hyper-V, panneau Actions, Importer un ordinateur virtuel....
+Sélectionne le dossier de l'export, puis Suivant.
+Type d'importation : Copier l'ordinateur virtuel (créer un nouvel identificateur unique) pour une cible de test. Choisis Enregistrer l'ordinateur virtuel sur place seulement si tu restaures l'original.
+Terminer.
+Créer la cible de test sans risque
+Gestionnaire Hyper-V, Gestionnaire de commutateur virtuel....
+Nouveau commutateur de réseau virtuel, type Privé, puis Créer le commutateur virtuel.
+Dans les Paramètres de la VM de test, Carte réseau, choisis ce commutateur.
+
+Cette VM n'a alors aucun lien avec le réseau réel. Un contrôleur de domaine restauré qui y serait connecté entrerait en conflit avec le vrai.
+
+Point d'attention : les points de contrôle
+
+Ce que j'appelais « checkpoint » s'appelle Point de contrôle chez toi. Ce n'est pas une sauvegarde : il dépend du disque d'origine, et restaurer un point de contrôle d'un contrôleur de domaine peut corrompre l'AD. Ne t'en sers pas pour ta stratégie de sauvegarde.
+
+Si un écran ne ressemble pas à mes descriptions, dis-moi lequel et ce que tu vois.
+
+
+
+"utilisateur":
+comment ca marche une fois l'export fait et le disque de sauvegarde créer ? que faut il faire pour que la backup ou sauvegarde puisse se faire ?
+
+
+
+"Assistant":
+Ce qui fait quoi
+
+Tu as deux mécanismes distincts, qui ne dépendent pas l'un de l'autre :
+
+	Export Hyper-V	Disque de sauvegarde
+Nature	Copie complète de la VM, faite à la main	Destination des sauvegardes automatiques
+Se déclenche	Quand tu le décides	Tout seul chaque nuit, une fois planifié
+Sert à	Récupérer la VM entière si elle est perdue	Restaurer fichiers, AD, DHCP, serveur
+
+Créer le disque virtuel ne lance aucune sauvegarde. Il faut maintenant le préparer dans le serveur, puis planifier la tâche dans Windows Server Backup. L'export est terminé de ton côté : garde-le sur un support externe.
+
+Étape 1 : mettre le disque en ligne dans le serveur
+Sur le serveur Windows, clic droit sur le bouton Démarrer, Disk Management.
+Repère le nouveau disque (par exemple Disk 1), de la taille choisie, marqué Offline ou Not Initialized.
+S'il est Offline : clic droit sur le nom du disque (à gauche), Online.
+S'il est Not Initialized : clic droit, Initialize Disk, laisse GPT, OK.
+Ne crée pas de volume et ne le formate pas. Il doit rester en Unallocated. L'assistant de sauvegarde le formate lui-même.
+Étape 2 : planifier la sauvegarde
+Server Manager, Tools, Windows Server Backup.
+Si l'outil n'est pas là, installe-le : Manage, Add Roles and Features, page Features, coche Windows Server Backup.
+Clique sur Local Backup à gauche, puis Backup Schedule... à droite.
+Getting Started, Next.
+Select Backup Configuration : Custom, Next.
+Select Items for Backup : Add Items, coche Bare metal recovery (elle inclut l'System state et C:), OK, Next.
+Specify Backup Time : Once a day, 10:00 PM, Next.
+Specify Destination Type : Back up to a hard disk that is dedicated for backups, Next.
+Select Destination Disk : coche ton nouveau disque, Next.
+Un avertissement indique que le disque va être formaté et qu'il disparaîtra de l'Explorateur : accepte avec Yes, puis Finish.
+
+Une fois fini, Windows cache ce disque : c'est normal. Il ne sert qu'aux sauvegardes.
+
+Étape 3 : lancer la première sauvegarde tout de suite
+
+N'attends pas 22 h pour savoir si ça marche.
+
+Dans Windows Server Backup, Local Backup, clique sur Backup Once... à droite.
+Choisis Scheduled backup options, Next, puis Backup.
+Attends la fin. Le statut doit afficher Completed.
+Dans la console, la zone Status doit montrer Last Backup: Successful et la date.
+
+Fais une capture d'écran pour le rapport.
+
+Étape 4 : vérifier que la planification est active
+
+Dans Windows Server Backup, la zone Status doit afficher Next backup avec la date et l'heure du lendemain 22:00. Le lendemain, contrôle que Last backup est de la nuit précédente et que son état est Successful.
+
+Ce qu'il faut garder en tête
+Disque assez grand : s'il est plein, la sauvegarde échoue. Windows supprime lui-même les plus anciennes versions pour faire de la place, mais il faut au moins de quoi garder une ou deux copies.
+Où se trouve le fichier du disque virtuel : mets-le sur un disque physique différent de celui qui porte la VM du serveur. S'il est sur le même disque, une panne de cet hôte emporterait tout.
+La VM doit être allumée à 22 h pour que la sauvegarde se lance.
+Hyper-V n'est pas concerné par la tâche planifiée : elle est exécutée par Windows Server Backup à l'intérieur de la VM.
+En cas d'échec
+Event Viewer, Applications and Services Logs, Microsoft, Windows, Backup, Operational.
+Les causes habituelles : disque non en ligne, disque trop petit, ou disque absent de la VM.
+Dans Windows Server Backup, le bouton View details de la dernière sauvegarde donne le message exact.
+
+Dis-moi à quelle étape tu es, ou le message d'erreur si le premier essai de Backup Once échoue.
+
+
+
+"Utilisateur":
+Ton idée est bonne, mais Windows Server Backup ne fonctionne pas tout à fait ainsi
+Ce que fait réellement l'outil
+La première sauvegarde sur un disque dédié est complète. Les suivantes ne copient que les blocs modifiés, donc elles sont déjà incrémentales et rapides.
+Chaque sauvegarde reste restaurable seule, comme une image complète, sans que tu aies à réassembler une chaîne.
+L'assistant Backup Schedule ne propose qu'une heure, ou plusieurs heures par jour, identiques tous les jours. On ne peut pas y régler « le samedi à 7 h » séparément du reste.
+
+Le principe « complet par semaine + incrémental quotidien » existe donc, mais il se règle autrement que dans ton schéma.
+
+Ce que je te propose (même résultat, plus simple)
+Quand	Quoi	Type	Comment
+Tous les jours à 22 h	Windows Server Backup (Bare metal recovery)	Incrémental par blocs	Tâche planifiée de l'assistant
+Chaque samedi à 7 h	Export Hyper-V de la VM	Copie complète	Manuel, vers un disque externe ou un autre PC
+
+L'export Hyper-V joue le rôle de ta « complète hebdomadaire » : il donne une copie entière de la VM, utilisable même si le disque de sauvegarde est perdu. Il protège donc mieux que ne le ferait une seconde sauvegarde interne.
+
+Tu gardes une perte de données maximale de 24 h et un objectif de remise en service de 2 h.
+
+Mise en place
+
+1. La sauvegarde quotidienne. Reprends l'assistant Backup Schedule décrit précédemment, avec Once a day, à 10:00 PM. Tu peux choisir 23 h si tu préfères, mais évite que l'heure tombe pendant une grosse activité sur le serveur.
+
+2. L'optimisation incrémentale.
+
+Windows Server Backup, Local Backup, dans le volet de droite, Configure Performance Settings.
+Choisis Faster backup performance, puis OK.
+
+Cette option indique à l'outil de ne traiter que ce qui a changé depuis la dernière sauvegarde.
+
+3. L'export du samedi, à 7 h.
+
+Gestionnaire Hyper-V, clic droit sur la VM, Exporter....
+Choisis le disque externe ou l'autre PC, puis Exporter. La VM peut rester allumée pendant l'export.
+Garde les deux ou trois derniers exports seulement, et supprime les plus anciens.
+
+L'export est manuel dans l'interface. Pour un projet, c'est suffisant : on le démontre une fois, avec une capture. Si tu veux l'automatiser, on peut utiliser le Planificateur de tâches, mais ça demande une commande à renseigner : je peux te la détailler si tu le souhaites.
+
+Deux points à vérifier
+La VM doit être allumée à 22 h, sinon la sauvegarde ne se lance pas. Tu peux en revanche tester avec Backup Once à tout moment.
+Espace disque : le disque de sauvegarde doit pouvoir contenir plusieurs versions. Windows supprime lui-même les plus anciennes quand il manque de place. Si tu vois moins de 3 versions dans la console, agrandis le disque.
+Comment le formuler dans le rapport
+
+Une sauvegarde incrémentale par blocs est exécutée chaque jour à 22 h sur un disque dédié. Une copie complète de la machine virtuelle est exportée chaque samedi à 7 h vers un support externe. La perte de données maximale est de 24 heures. La restauration est testée sur une cible isolée.
+
+Si ton intention était d'avoir deux plannings distincts dans Windows Server Backup, ça reste possible avec Task Scheduler et la commande de sauvegarde en ligne de commande, mais c'est plus lourd à maintenir pour le même résultat. Dis-moi si tu veux cette variante ou si tu gardes l'export Hyper-V pour la complète.
