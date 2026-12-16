@@ -66,3 +66,7 @@ les GG et GL R et RW
 
 UO SERVICE:
 les GG et GL R et RW
+
+Plan de sauvegarde:
+Une sauvegarde complete par semaine le samedi a 7h
+une sauvegarde incrémentale par jour au soir a 22h-23h
