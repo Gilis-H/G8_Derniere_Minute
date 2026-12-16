@@ -1,0 +1,134 @@
+<?php
+
+require_once __DIR__ . '/../models/reservation.php';
+
+class ReservationService
+{
+    private $reservationModele;
+    private $creneauxProposes = array(
+        '14:00',
+        '15:00',
+        '16:00',
+        '17:00',
+        '18:00',
+        '19:00',
+        '20:00'
+    );
+
+    public function __construct($reservationModele = null)
+    {
+        $this->reservationModele = $reservationModele;
+    }
+
+    public function modeleDisponible()
+    {
+        return is_object($this->reservationModele)
+            && method_exists($this->reservationModele, 'trouverCreneauxOccupes')
+            && method_exists($this->reservationModele, 'enregistrerSiDisponible');
+    }
+
+    public function obtenirCreneauxDisponibles($date)
+    {
+        if (!$this->dateEstValide($date)) {
+            throw new InvalidArgumentException('La date fournie n’est pas valide.');
+        }
+
+        if (!$this->modeleDisponible()) {
+            throw new LogicException('Le modèle de réservation n’est pas configuré.');
+        }
+
+        $creneauxOccupes = $this->reservationModele->trouverCreneauxOccupes($date);
+
+        return $this->calculerCreneauxDisponibles($date, $creneauxOccupes);
+    }
+
+    public function calculerCreneauxDisponibles($date, $creneauxOccupes)
+    {
+        if (!$this->dateEstValide($date)) {
+            throw new InvalidArgumentException('La date fournie n’est pas valide.');
+        }
+
+        $creneauxOccupes = $this->normaliserCreneaux($creneauxOccupes);
+
+        return array_values(array_diff($this->creneauxProposes, $creneauxOccupes));
+    }
+
+    public function creerReservation($donneesValidees)
+    {
+        if (!is_array($donneesValidees)) {
+            throw new InvalidArgumentException('Les données de réservation doivent être un tableau.');
+        }
+
+        $champs = array('prenom', 'nom', 'email', 'date', 'creneau');
+
+        foreach ($champs as $champ) {
+            if (!isset($donneesValidees[$champ]) || !is_string($donneesValidees[$champ]) || trim($donneesValidees[$champ]) === '') {
+                throw new InvalidArgumentException('Les données validées doivent contenir le champ ' . $champ . '.');
+            }
+        }
+
+        if (!$this->dateEstValide($donneesValidees['date'])) {
+            throw new InvalidArgumentException('La date fournie n’est pas valide.');
+        }
+
+        return new Reservation(
+            $donneesValidees['prenom'],
+            $donneesValidees['nom'],
+            $donneesValidees['email'],
+            $donneesValidees['date'],
+            $donneesValidees['creneau']
+        );
+    }
+
+    public function enregistrerSiDisponible($reservation)
+    {
+        if (!$this->modeleDisponible()) {
+            throw new LogicException('Le modèle de réservation n’est pas configuré.');
+        }
+
+        if (!($reservation instanceof Reservation)) {
+            throw new InvalidArgumentException('Une entité Reservation est requise.');
+        }
+
+        $resultat = $this->reservationModele->enregistrerSiDisponible($reservation);
+
+        if (!is_bool($resultat)) {
+            throw new UnexpectedValueException('Le modèle doit renvoyer un résultat booléen.');
+        }
+
+        return $resultat;
+    }
+
+    private function normaliserCreneaux($creneaux)
+    {
+        if (!is_array($creneaux)) {
+            throw new InvalidArgumentException('La liste des créneaux doit être un tableau.');
+        }
+
+        $resultat = array();
+
+        foreach ($creneaux as $creneau) {
+            if (!is_string($creneau) || trim($creneau) === '') {
+                throw new InvalidArgumentException('Chaque créneau doit être une chaîne non vide.');
+            }
+
+            $resultat[] = trim($creneau);
+        }
+
+        return array_values(array_unique($resultat));
+    }
+
+    private function dateEstValide($date)
+    {
+        if (!is_string($date) || $date === '') {
+            return false;
+        }
+
+        $dateFormatee = DateTime::createFromFormat('!Y-m-d', $date);
+        $erreurs = DateTime::getLastErrors();
+
+        return $dateFormatee !== false
+            && $dateFormatee->format('Y-m-d') === $date
+            && ($erreurs === false || ($erreurs['warning_count'] === 0 && $erreurs['error_count'] === 0));
+    }
+}

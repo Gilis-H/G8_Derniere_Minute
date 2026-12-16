@@ -1,0 +1,83 @@
+@startuml sequence_reservation
+actor "Utilisateur" as U
+participant "Navigateur / formulaire HTML" as FR
+boundary "VueFormulaire" as VFR
+control "ReservationController" as C
+control "ReservationValidator" as VAL
+control "ReservationService (métier)" as S
+entity "Reservation" as R
+control "ReservationModele" as REP
+database "escape-game" as BD
+
+U -> FR : ouvre le questionnaire
+FR -> C : GET /reservation
+C -> VFR : afficher le formulaire
+VFR --> C : HTML du formulaire
+C --> FR : page du questionnaire
+FR --> U : affiche le formulaire
+
+U -> FR : choisit une date et soumet le premier formulaire
+FR -> C : GET /reservation?etape=creneaux&date=...
+C -> VAL : validerDate(date)
+VAL --> C : date valide ou erreur
+
+alt date invalide
+    C -> VFR : afficher le premier formulaire avec une erreur
+    VFR --> C : HTML du formulaire de date
+    C --> FR : page avec l'erreur
+    FR --> U : affiche l'erreur
+else date valide
+    C -> S : obtenirCreneauxDisponibles(date)
+    S -> REP : trouverCreneauxOccupes(date)
+    REP -> BD : SELECT créneaux réservés pour cette date
+    BD --> REP : créneaux occupés
+    REP --> S : créneaux occupés
+    S -> S : retirer les créneaux occupés des horaires proposés
+    S --> C : liste des créneaux disponibles
+    C -> VFR : afficher le second formulaire avec les créneaux
+    VFR --> C : HTML du formulaire de réservation
+    C --> FR : nouvelle page avec le second formulaire
+    FR --> U : affiche les disponibilités et les autres champs
+end
+
+U -> FR : choisit un créneau, complète les champs et soumet
+FR -> C : POST (prénom, nom, e-mail, date, créneau)
+C -> VAL : valider(données)
+VAL --> C : données validées ou erreurs
+
+alt données invalides
+    C -> VFR : afficher le formulaire avec données et erreurs
+    VFR --> C : HTML du formulaire avec erreurs
+    C --> FR : page du questionnaire
+    FR --> U : affiche les erreurs
+else données valides
+    C -> S : réserver(données validées)
+    S -> R : créer(données validées)
+    R --> S : réservation
+    S -> REP : enregistrerSiDisponible(réservation)
+    REP -> BD : INSERT avec protection contre le doublon date/créneau
+    BD --> REP : réservation créée ou conflit
+    REP --> S : résultat de l'enregistrement
+    alt le créneau a été pris entre-temps
+        S --> C : créneau devenu indisponible
+        C -> VFR : afficher le formulaire avec une erreur
+        VFR --> C : HTML du formulaire
+        C --> FR : page du questionnaire
+        FR --> U : affiche l'erreur et invite à choisir un autre créneau
+    else réservation enregistrée
+        S --> C : réservation confirmée
+        C -> VFR : afficher la confirmation
+        VFR --> C : HTML de confirmation
+        C --> FR : page de confirmation
+        FR --> U : affiche la confirmation
+    end
+end
+
+note right of FR
+  Le navigateur ne reçoit que les créneaux disponibles,
+  pas les informations personnelles des réservations.
+  Chaque changement d'étape entraîne un rechargement complet
+  de la page; aucun JavaScript n'est nécessaire.
+end note
+
+@enduml

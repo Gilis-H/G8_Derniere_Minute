@@ -41,3 +41,109 @@
 **Maxime :** Demande d’expliquer clairement, pour un projet PHP organisé en MVC avec une base de données, quels éléments peuvent relever de la programmation orientée objet et comment déterminer les classes.
 
 **Assistant IA :** J’ai expliqué que les classes peuvent représenter les objets métier (par exemple `Reservation`), les responsabilités d’accès aux données (`ReservationRepository`), le traitement des requêtes (`ReservationController`) et, si nécessaire, la validation ou les règles métier. Le choix des classes part des responsabilités et des règles du domaine, pas d’une règle « une classe par table/champ ». J’ai appliqué ces idées à la page de réservation du projet et distingué les vues HTML, qui n’ont pas nécessairement besoin d’être des classes.
+
+## 2026-12-15 15:25 (UTC+01:00)
+
+**Maxime :** Demande d’énumérer les interactions entre classes pendant la complétion du questionnaire, en précisant la partie MVC de chaque classe, et fournit `pages_web/diagramme_sequence.puml`.
+
+**Assistant IA :** J’ai complété le diagramme de séquence avec le parcours d’affichage initial, la soumission, la validation, le retour au formulaire en cas d’erreurs, puis l’enregistrement et l’affichage de la confirmation en cas de succès.
+
+## 2026-12-15 16:04 (UTC+01:00)
+
+**Maxime :** Demande d’ajuster le diagramme UML pour que les créneaux disponibles dépendent du jour choisi et demande s’il faut diviser le formulaire en deux.
+
+**Assistant IA :** J’ai ajouté au diagramme la demande des créneaux disponibles au changement de date, leur filtrage côté serveur à partir des réservations de ce jour, puis une vérification lors de l’enregistrement pour éviter une double réservation. J’ai précisé qu’un seul formulaire peut suffire, avec une mise à jour dynamique des créneaux.
+
+## 2026-12-15 16:29 (UTC+01:00)
+
+**Maxime :** Demande ce qui distingue `boundary`, `control` et `entity` de `participant` dans un diagramme de séquence.
+
+**Assistant IA :** J’ai expliqué que `participant` est le type générique d’une ligne de vie, tandis que `boundary`, `control` et `entity` précisent son rôle selon l’approche BCE : interface, orchestration d’un cas d’utilisation, ou objet métier. Ces mots ne changent pas le mécanisme des échanges du diagramme.
+
+## 2026-12-15 16:47 (UTC+01:00)
+
+**Maxime :** Demande si le diagramme actuel représente bien une structure MVC et ce que contiendrait plus précisément l’entité `Reservation`.
+
+**Assistant IA :** J’ai évalué le diagramme comme compatible avec MVC, en précisant que le contrôleur orchestre les requêtes, que les vues affichent le formulaire et le résultat, et que l’entité, le service et le repository appartiennent au modèle au sens large. J’ai détaillé les données et règles métier possibles de `Reservation`, en distinguant celles-ci de l’accès à la base et du calcul des disponibilités.
+
+## 2026-12-15 17:17 (UTC+01:00)
+
+**Maxime :** Demande si `Reservation` désigne non pas un fichier, mais un ensemble d’informations qui seraient ajoutées à la base de données si la réservation aboutit.
+
+**Assistant IA :** J’ai distingué la classe `Reservation` (sa définition dans le code), l’objet réservation créé pendant l’exécution et les valeurs persistées en base par le repository après validation. La classe peut être définie dans un fichier PHP, mais ne se confond ni avec le fichier ni avec la ligne de base de données.
+
+## 2026-12-16 08:31 (UTC+01:00)
+
+**Maxime :** « peux-tu continuer à sauvegarder dans les logs les questions et réponses que je te pose ? »
+
+**Assistant IA :** Oui. Je continuerai à ajouter à la suite de `prompt_journal_maxime` une entrée datée contenant tes messages et mes réponses, sans remplacer les entrées précédentes ni inclure de secrets. J’ai ajouté cet échange au journal.
+
+## 2026-12-16 08:41 (UTC+01:00)
+
+**Maxime :** « J'ai changé quelques noms pour se référer plus à l'architecture MVC. Est-ce que ça te paraît cohérent ? Est-il également nécessaire pour ce modèle de répartir les fonctionnalités sur autant de fichiers différants ? »
+
+**Assistant IA :** J’ai examiné le diagramme. `VueFormulaire` et `ReservationController` sont cohérents, mais `ReservationModele` est trop vague pour l’accès aux données : `ReservationRepository` serait plus précis. En MVC, le modèle désigne une couche composée de plusieurs éléments (entité, service métier, repository), pas nécessairement une classe unique. Le service métier et le validateur ne sont pas forcément des contrôleurs MVC; le contrôleur orchestre le cas d’utilisation. Il n’est pas obligatoire de créer un fichier par participant du diagramme : pour ce projet, on peut commencer avec un petit nombre de fichiers distincts selon les responsabilités et séparer davantage si le code grossit. La structure `app` est actuellement vide hormis les fichiers `.gitkeep`.
+
+## 2026-12-16 08:54 (UTC+01:00)
+
+**Maxime :** « J'aimerais que tu commence par placer aux endroits adaptés dans le dossier app, les différentes parties du fichier reservation.php . respecte bien ce que j'ai fait en termes de champs de formulaire et de sécurité »
+
+**Assistant IA :** J’ai réparti le traitement dans `app/controllers/ReservationController.php`, la validation dans `app/models/ReservationValidator.php` et le formulaire dans `app/views/reservation.php`. `pages_web/reservation.php` reste le point d’entrée et assemble la vue avec le gabarit. J’ai conservé les champs et leurs noms, la suppression des balises et espaces, ainsi que la regex d’e-mail; j’ai aussi échappé les valeurs à l’affichage et corrigé la gestion/affichage des erreurs d’e-mail. Le formulaire original ne gérait pas l’enregistrement ni la validation serveur des créneaux : ces fonctionnalités restent à faire. La syntaxe PHP et des rendus GET/POST, y compris un test d’échappement, ont été vérifiés avec succès.
+
+## 2026-12-16 09:21 (UTC+01:00)
+
+**Maxime :** « à quoi correspond ce qui a été ajouté dans le fichier d'origine? »
+
+**Assistant IA :** J’ai expliqué que `pages_web/reservation.php` est maintenant le point d’entrée : il charge le contrôleur, lui transmet la méthode HTTP et les données POST, expose les valeurs validées à la vue, capture le HTML de cette vue avec `ob_start()` et l’insère dans le gabarit commun. Le formulaire et sa validation ont été déplacés dans `app`; cette page ne contient donc plus directement leur logique. Elle ne se connecte pas à la base de données et n’enregistre pas encore de réservation.
+
+## 2026-12-16 09:26 (UTC+01:00)
+
+**Maxime :** « c'est-donc le front-end ? »
+
+**Assistant IA :** Pas exactement : `pages_web/reservation.php` est le point d’entrée PHP côté serveur, qui orchestre le contrôleur, la vue et le gabarit. La vue contient la présentation HTML (front-end rendu par le serveur); le navigateur reçoit ensuite ce HTML et l’affiche. J’ai ajouté cette précision au journal.
+
+## 2026-12-16 09:31 (UTC+01:00)
+
+**Maxime :** « Je ne comprends toujours pas quel fichier correspond au front-end. C'est un fichier que je n'ai pas encore ? »
+
+**Assistant IA :** Le fichier qui contient le formulaire et correspond à sa vue/front-end est déjà créé : `app/views/reservation.php`. Il contient le HTML mêlé au PHP qui affiche dynamiquement les valeurs et erreurs. `pages_web/gabarit.php` fournit la structure générale de la page. `pages_web/reservation.php`, lui, orchestre le traitement côté serveur; aucun autre fichier front-end n’est requis pour cette version.
+
+## 2026-12-16 09:39 (UTC+01:00)
+
+**Maxime :** « comment faudrait-il donc renomer le dossier pages_web ? le fichier gabarit.php est-il correctement placé ? »
+
+**Assistant IA :** J’ai recommandé `public/` comme nom conventionnel du dossier exposé au navigateur, tout en précisant que le renommage seul n’est pas obligatoire et qu’il faut alors mettre à jour les chemins d’inclusion et d’assets. Le `gabarit.php` est une vue de présentation et serait mieux placé dans `app/views/layouts/gabarit.php`. Le dossier `app/public` existant devrait être fusionné avec le `public/` racine pour ne pas conserver deux dossiers publics. J’ai aussi signalé que `_connection_bd.php` devrait être déplacé dans `app/config`, hors du dossier web exposé.
+
+## 2026-12-16 09:54 (UTC+01:00)
+
+**Maxime :** « mets à jour les chemins d'inclusion et adapte le nom des fichiers à ceux du diagramme de séquence »
+
+**Assistant IA :** En tenant compte de la structure déjà déplacée dans l’arbre de travail, j’ai corrigé les inclusions dans `app/public/reservation.php` vers `app/controllers` et `app/views`, puis renommé la vue du formulaire `app/views/reservation.php` en `app/views/VueFormulaire.php`, conformément au diagramme. Les fichiers `ReservationController.php` et `ReservationValidator.php` correspondaient déjà aux noms du diagramme. J’ai laissé le point d’entrée `reservation.php` et le gabarit tels quels; les autres participants du diagramme n’ont pas encore de fichier car ils ne sont pas implémentés. La syntaxe PHP et le rendu GET/POST ont été vérifiés.
+
+## 2026-12-16 10:14 (UTC+01:00)
+
+**Maxime :** « peux-tu me donner un apperçu des codes métiers adapté aux fonctionnalités de ReservationService telles que présentées dans l'uml ? Je m'intéresse tout particulièrement aux appels de classes ou fichiers. »
+
+**Assistant IA :** J’ai décrit les chaînes d’appels prévues entre le point d’entrée, `ReservationController`, `ReservationValidator`, `ReservationService`, l’entité `Reservation`, `ReservationModele` (accès aux données) et la base : calcul des créneaux disponibles, validation puis tentative d’enregistrement. J’ai précisé que le service, l’entité et le modèle d’accès aux données ne sont pas encore implémentés et signalé que le schéma SQL exige aussi `id_equipe` et `id_scenario`, absents du formulaire, et ne garantit pas actuellement l’unicité date/créneau indiquée dans l’UML.
+
+## 2026-12-16 10:44 (UTC+01:00)
+
+**Maxime :** « tu peux créer reservation_service.php et models/reservation.php et permettre aux autres fichiers d'échanger les informations nécessaires avec eux ? Pour ReservationModele.php, il vaut sans doute mieux attendre la version définitive du csv »
+
+**Assistant IA :** J’ai créé `app/services/reservation_service.php` et `app/models/reservation.php`. Le service calcule les créneaux disponibles à partir des créneaux proposés/occupés fournis, et construit un objet `Reservation` à partir des données validées. Le contrôleur appelle le service, renvoie l’objet dans son état et expose aussi la méthode de calcul des créneaux; le formulaire affiche les erreurs pour date et créneau. Aucun modèle d’accès aux données ni enregistrement en base n’a été ajouté en attendant le CSV final. Les fichiers PHP et les tests du contrat service/entité ont été vérifiés.
+
+## 2026-12-16 11:53 (UTC+01:00)
+
+**Maxime :** « comme je ne veux pas utiliser de javascript, je suppose qu'il va faloir scinder le <form> en 2 afin de ne pas avoir de champ qui soit vide avant la réception des disponnibilités ? »
+
+**Assistant IA :** J’ai confirmé qu’en l’absence de JavaScript, le navigateur doit envoyer la date au serveur et recevoir une nouvelle page avant d’afficher les créneaux. Deux étapes/formulaires successifs sont la solution la plus claire : choisir la date, puis afficher un second formulaire avec les créneaux disponibles et les champs de réservation. Il faudra ajouter la gestion de cette étape GET et relire la disponibilité lors du POST final; le contrôleur actuel ne gère encore que le POST et la source des créneaux n’est pas branchée.
+
+## 2026-12-16 12:04 (UTC+01:00)
+
+**Maxime :** « tu peux diviser le formulaire, comme tu viens de le décrire. assure toi que les interractions entre les fichiers s'adaptent à ce changement. le modèle ReservationModele sera créé plus tard pour interagir avec la base de données »
+
+**Assistant IA :** J’ai constaté qu’aucune plage horaire proposée ni source de créneaux occupés n’est encore configurée. Comme `ReservationModele` sera ajouté plus tard, j’ai demandé quelles heures fixes proposer pour pouvoir afficher une seconde étape sans présenter de faux créneaux disponibles.
+
+**Maxime :** Précise que les horaires proposés sont tous les jours de 14 h à 20 h (départs à 14 h, 15 h, 16 h, 17 h, 18 h, 19 h et 20 h), et demande de désactiver la sélection jusqu’à ce que `ReservationModele` soit prêt.
+
+**Assistant IA :** J’ai séparé le parcours sans JavaScript : un formulaire GET envoie la date; le second formulaire est affiché uniquement si le service a reçu des disponibilités vérifiées. Le service propose les heures convenues et se connectera plus tard à un modèle exposant `trouverCreneauxOccupes()` et `enregistrerSiDisponible()`. Tant qu’il n’est pas branché, la page explique que les disponibilités ne peuvent pas être vérifiées et bloque la réservation. J’ai également adapté le contrôleur, la validation, la vue et le diagramme UML. La syntaxe PHP et les tests du parcours, du refus sans modèle et du conflit de créneau ont été vérifiés.
