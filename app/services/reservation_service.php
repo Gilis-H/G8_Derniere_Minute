@@ -15,11 +15,17 @@ class ReservationService
         '20:00'
     );
 
+    /**
+     * Reçoit le modèle qui sera appelé pour lire les créneaux occupés et enregistrer.
+     */
     public function __construct($reservationModele = null)
     {
         $this->reservationModele = $reservationModele;
     }
 
+    /**
+     * Indique si le modèle fournit les deux opérations attendues par le service.
+     */
     public function modeleDisponible()
     {
         return is_object($this->reservationModele)
@@ -27,6 +33,9 @@ class ReservationService
             && method_exists($this->reservationModele, 'enregistrerSiDisponible');
     }
 
+    /**
+     * Appelle le modèle pour lire les créneaux occupés, puis calcule les créneaux libres.
+     */
     public function obtenirCreneauxDisponibles($date)
     {
         if (!$this->dateEstValide($date)) {
@@ -42,6 +51,9 @@ class ReservationService
         return $this->calculerCreneauxDisponibles($date, $creneauxOccupes);
     }
 
+    /**
+     * Retire les créneaux occupés des horaires proposés par le service.
+     */
     public function calculerCreneauxDisponibles($date, $creneauxOccupes)
     {
         if (!$this->dateEstValide($date)) {
@@ -53,6 +65,9 @@ class ReservationService
         return array_values(array_diff($this->creneauxProposes, $creneauxOccupes));
     }
 
+    /**
+     * Construit l'entité Reservation à partir des données déjà validées par le contrôleur.
+     */
     public function creerReservation($donneesValidees)
     {
         if (!is_array($donneesValidees)) {
@@ -80,6 +95,9 @@ class ReservationService
         );
     }
 
+    /**
+     * Délègue l'enregistrement au modèle et renvoie son résultat au contrôleur.
+     */
     public function enregistrerSiDisponible($reservation)
     {
         if (!$this->modeleDisponible()) {
@@ -99,6 +117,9 @@ class ReservationService
         return $resultat;
     }
 
+    /**
+     * Vérifie et déduplique la liste de créneaux reçue du modèle.
+     */
     private function normaliserCreneaux($creneaux)
     {
         if (!is_array($creneaux)) {
@@ -118,6 +139,9 @@ class ReservationService
         return array_values(array_unique($resultat));
     }
 
+    /**
+     * Vérifie qu'une date respecte le format YYYY-MM-DD et correspond à un jour réel.
+     */
     private function dateEstValide($date)
     {
         if (!is_string($date) || $date === '') {

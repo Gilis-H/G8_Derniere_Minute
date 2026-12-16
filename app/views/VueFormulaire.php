@@ -1,3 +1,6 @@
+<?php
+/* La vue reçoit l'état préparé par le contrôleur; elle n'appelle ni service ni modèle. */
+?>
 <?php if ($form_correct): ?>
     <p role="status">La réservation de <?= htmlspecialchars($reservation->getPrenom(), ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($reservation->getNom(), ENT_QUOTES, 'UTF-8') ?> est confirmée.</p>
 

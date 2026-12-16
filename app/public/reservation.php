@@ -1,5 +1,6 @@
 <?php
 
+/* Point d'entrée : transmet la requête au contrôleur, puis son état à la vue et au gabarit. */
 require_once __DIR__ . '/../controllers/ReservationController.php';
 
 $methode = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';

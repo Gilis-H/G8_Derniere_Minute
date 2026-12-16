@@ -2,6 +2,9 @@
 
 class ReservationValidator
 {
+    /**
+     * Nettoie et valide les champs du formulaire; le contrôleur appelle cette méthode avant le service.
+     */
     public function valider($donnees)
     {
         $valeurs = array(
@@ -51,6 +54,9 @@ class ReservationValidator
         );
     }
 
+    /**
+     * Valide la date reçue lors de la première étape du formulaire ou de sa soumission finale.
+     */
     public function validerDate($date)
     {
         $valeur = is_string($date) ? strip_tags(trim($date)) : '';

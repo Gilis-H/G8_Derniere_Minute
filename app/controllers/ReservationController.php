@@ -8,6 +8,9 @@ class ReservationController
     private $reservationService;
     private $reservationValidator;
 
+    /**
+     * Reçoit le service utilisé par le contrôleur, ou en crée un par défaut.
+     */
     public function __construct($reservationService = null)
     {
         $this->reservationService = $reservationService === null
@@ -16,11 +19,18 @@ class ReservationController
         $this->reservationValidator = new ReservationValidator();
     }
 
+    /**
+     * Délègue au service la recherche des créneaux, sans interroger le modèle directement.
+     */
     public function obtenirCreneauxDisponibles($date)
     {
         return $this->reservationService->obtenirCreneauxDisponibles($date);
     }
 
+    /**
+     * Orchestre le parcours : contrôleur -> validateur, puis service si les données sont valides.
+     * L'état retourné est ensuite transmis par le point d'entrée à VueFormulaire.
+     */
     public function traiter($methode, $requete, $donnees)
     {
         $etat = array(

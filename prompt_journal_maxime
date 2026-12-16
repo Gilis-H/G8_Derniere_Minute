@@ -147,3 +147,15 @@
 **Maxime :** Précise que les horaires proposés sont tous les jours de 14 h à 20 h (départs à 14 h, 15 h, 16 h, 17 h, 18 h, 19 h et 20 h), et demande de désactiver la sélection jusqu’à ce que `ReservationModele` soit prêt.
 
 **Assistant IA :** J’ai séparé le parcours sans JavaScript : un formulaire GET envoie la date; le second formulaire est affiché uniquement si le service a reçu des disponibilités vérifiées. Le service propose les heures convenues et se connectera plus tard à un modèle exposant `trouverCreneauxOccupes()` et `enregistrerSiDisponible()`. Tant qu’il n’est pas branché, la page explique que les disponibilités ne peuvent pas être vérifiées et bloque la réservation. J’ai également adapté le contrôleur, la validation, la vue et le diagramme UML. La syntaxe PHP et les tests du parcours, du refus sans modèle et du conflit de créneau ont été vérifiés.
+
+## 2026-12-16 14:16 (UTC+01:00)
+
+**Maxime :** « ajoute des comantaires pour décrire brièvement les différentes méthodes. précise notamment la direction des interactions entre les classes »
+
+**Assistant IA :** J’ai ajouté de brefs commentaires aux méthodes du contrôleur, du service, du validateur et de l’entité `Reservation`, ainsi qu’aux points d’entrée et de vue. Ils précisent les appels : le contrôleur appelle le validateur puis le service; le service interroge le modèle et construit l’entité; le point d’entrée transmet l’état du contrôleur à la vue, qui ne contacte pas directement le service ou le modèle. La syntaxe PHP et le format du diff ont été vérifiés.
+
+## 2026-12-16 14:37 (UTC+01:00)
+
+**Maxime :** « dans les commantaires de app/models/reservation.php , à quoi correspond le modèle de persistance qui est mansionné ? »
+
+**Assistant IA :** J’ai expliqué qu’il s’agit du futur `ReservationModele`, chargé de lire/écrire les données en base, et non de l’entité `Reservation` qui représente une réservation en mémoire. J’ai remplacé la formulation vague des commentaires par le nom `ReservationModele` afin de clarifier cette distinction.
