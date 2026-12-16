@@ -1,4 +1,4 @@
-Conversation — 14-12-2026
+---------------------------------Conversation — 14-12-2026-------------------------------------
 Origine des échanges : Sacha
 
 'Utilisateur':
@@ -65,7 +65,7 @@ Une dernière remarque : tu écris « on part du réseau 192.168.0.0 », mais te
 
 
 
----------------------------------Conversation — 14-12-2026-------------------------------------
+---------------------------------Conversation — 15-12-2026-------------------------------------
 'Utilisateur':
 finalement je compte faire une division de VLAN par secteur pour délimiter les machine qui auront une ip dynamique et les autres ayant une ip static
 
@@ -1490,4 +1490,404 @@ Ok niquel ca marche.
 
 
 
-""
+
+
+
+
+
+
+
+
+
+
+
+---------------------------------Conversation — 14-12-2026-------------------------------------
+"Utilisateur":
+dans le cahier de charge re trouve ce qui est demander pour l'ad et les utilisateur et montre moi comment organiser les choses
+
+
+
+"Assistant":
+Ce que le cahier des charges demande pour l'AD
+
+Le client ne parle pas d'AD, mais ses besoins se traduisent directement en comptes, groupes et droits.
+
+Ce que dit le client	Conséquence dans l'AD
+Chacun s'identifie avec son propre compte, même sur un poste partagé	Un compte nominatif par personne, aucun compte générique du type « accueil » ou « poste1 ». Les postes partagés sont ouverts à tous, chacun avec sa session.
+Les animateurs et l'accueil ne consultent pas les mêmes informations	Des groupes par rôle, avec des droits différents.
+Les dossiers de préparation et les solutions des énigmes sont réservés au personnel ; les solutions et fiches de contrôle restent dans l'équipe	Ces documents sont inaccessibles aux comptes externes. L'accès repose sur l'appartenance à un groupe.
+Les responsables de groupe se connectent depuis leur téléphone pour l'horaire, les consignes et leur confirmation	Des comptes externes dans une OU séparée, limités aux données de leur propre groupe.
+Les accès suivent l'arrivée, le départ et les changements de rôle des animateurs	Aucun droit donné directement à une personne, tout passe par les groupes. Arrivée : créer le compte et l'ajouter aux bons groupes. Changement de rôle : changer de groupe. Départ : désactiver le compte et le retirer des groupes. À documenter.
+L'accueil imprime une confirmation pendant que la préparation travaille ailleurs	Les imprimantes de l'accueil sont réservées à l'accueil par un groupe d'impression. L'usage simultané n'a rien de particulier.
+Reprise après incident, depuis l'accueil comme depuis la préparation	Sauvegarde de l'AD (état système) en plus de la base et des documents, avec un test de restauration.
+Les quatre populations
+Accueil (9 personnes)
+Animation, les animateurs (7)
+Préparation (7)
+Responsables de groupe, des clients externes (quelques comptes de démonstration)
+
+Les trois premières forment le « personnel ». La quatrième n'a jamais accès à l'intranet.
+
+Organisation proposée
+
+C'est un schéma, pas des commandes :
+
+derniere.minute.lan
+├── ACCUEIL        → sous-OU Utilisateurs / Ordinateurs
+├── ANIMATION      → sous-OU Utilisateurs / Ordinateurs
+├── PREPARATION    → sous-OU Utilisateurs / Ordinateurs
+├── EXTERNES       → responsables de groupe (un groupe de sécurité par groupe de joueurs)
+├── SERVICES       → compte de service de l'application web (lecture seule)
+├── GG             → qui : GG_ACCUEIL, GG_ANIMATION, GG_PREPARATION, GG_EXTERNES
+└── GL             → quoi : un groupe par ressource et niveau de droit
+
+Les groupes GL correspondent aux ressources citées par le client. Voici une première matrice, à valider avec lui :
+
+Ressource	Accueil	Animation	Préparation	Externe
+Accès intranet	oui	oui	oui	non
+Accès extranet	non	non	non	oui
+Confirmations de séance	créer, lire, imprimer	lire	lire	la sienne seulement
+Horaire et consignes	lire	lire	lire	les siens seulement
+Besoins de séance et dossiers de préparation	à valider	lire	gérer	non
+Solutions des énigmes et fiches de contrôle	non (à valider)	lire	gérer	non
+Mallettes (état, signalements)	non	signaler	gérer	non
+
+Les externes sont rattachés à leur organisation par un groupe ou une sous-OU par client. L'application s'en sert pour limiter chaque responsable à ses propres séances.
+
+Une correction sur mon conseil précédent
+
+Je t'avais proposé des partages de fichiers par département. Le cahier des charges ne le demande pas : les documents sont gérés par l'application web sous Linux, qui décide des accès d'après les groupes AD. Les droits importants se situent donc dans l'application, pas dans des dossiers Windows. Garde quand même un seul partage simple sur le serveur Windows, pour démontrer des permissions NTFS différenciées par groupe, comme le demande le sujet.
+
+Ordre de travail
+Créer l'OU EXTERNES, l'OU SERVICES et les sous-OU de chaque département.
+Créer les groupes GG et GL, puis mettre les GG dans les GL correspondants.
+Créer les comptes du personnel (nominatifs, mot de passe à changer à la première connexion) et les ranger dans leur groupe.
+Créer quelques comptes externes de démonstration (2 organisations, 2 représentants chacune).
+Joindre un PC au domaine et ouvrir une session avec un compte nominatif, y compris sur un poste partagé.
+Ajouter quelques GPO justifiables (mot de passe, verrouillage de session, imprimantes du département).
+Rédiger la procédure arrivée, changement de rôle et départ.
+À clarifier avec le client
+
+Le texte précise que les situations prioritaires seront détaillées à la prochaine rencontre. Les points à demander :
+
+L'accueil a-t-il le droit de voir les solutions et les besoins de préparation ?
+Les animateurs ont-ils des niveaux de rôle différents ? Le client parle de « changements de rôle », ce qui suggère par exemple un animateur confirmé et un animateur junior.
+Un responsable de groupe a-t-il un compte par personne ou par groupe de joueurs ?
+Le personnel doit-il aussi pouvoir consulter l'intranet depuis son téléphone ? Le texte ne le précise que pour les responsables de groupe.
+
+Si tu veux, je transforme la matrice en liste précise de groupes GL, avec leurs noms, pour ton rapport.
+
+
+
+"Utilisateur":
+je comprend pas ce truc d'intranet et extranet
+
+
+
+"Assistant":
+Intranet et extranet, en simple
+
+Dans ton projet, c'est le même site web, hébergé sur le serveur Linux, mais avec deux « entrées » pour deux types de visiteurs.
+
+L'intranet : pour le personnel
+
+C'est la partie interne de l'entreprise. Elle est réservée à l'équipe de Dernière Minute (accueil, animation, préparation). Les employés s'y connectent avec leur compte AD.
+
+Exemples dans ton cahier des charges :
+
+retrouver et imprimer une confirmation de séance (accueil) ;
+consulter les consignes, les fiches de contrôle et les solutions des énigmes (équipe) ;
+suivre l'état des mallettes (préparation).
+L'extranet : pour les clients
+
+C'est la partie accessible à des personnes extérieures à l'entreprise. Ici, ce sont les responsables de groupe (les clients qui réservent une séance). Ils se connectent avec leur téléphone pour voir l'horaire, les consignes et leur confirmation.
+
+Ils ne voient que leurs propres informations, jamais celles d'un autre client, et jamais les solutions des énigmes.
+
+Ce qui les distingue
+	Intranet	Extranet
+Pour qui	Le personnel	Les responsables de groupe (clients)
+Compte AD dans	ACCUEIL, ANIMATION, PREPARATION	EXTERNE
+Ce qu'on y voit	Tout ce qui concerne son travail	Seulement sa propre séance
+Nom d'accès	par exemple intranet.derniere.minute.lan	par exemple extranet.derniere.minute.lan
+
+Le sujet demande deux noms distincts, qui pointent vers le même serveur Linux.
+
+Le rôle de l'AD
+
+L'AD sert de liste unique d'utilisateurs : quand quelqu'un tape son identifiant sur le site, l'application interroge l'AD pour vérifier le mot de passe. Le sujet précise que ce mélange dans un même annuaire est « une simplification pédagogique ». Dans la réalité, on séparerait souvent les deux. C'est pour ça que tu isoles les externes dans l'OU EXTERNE : tu justifies la séparation.
+
+Pourquoi je parlais de groupes « accès intranet » et « accès extranet »
+
+Quand l'application reçoit une connexion, elle doit décider si la personne a le droit d'entrer :
+
+Groupe d'accès intranet : si tu es dedans, tu peux entrer dans l'intranet. Les trois départements y sont.
+Groupe d'accès extranet : si tu es dedans, tu peux entrer dans l'extranet. Seuls les externes y sont.
+
+Un employé ne peut pas entrer dans l'extranet, et un client ne peut pas entrer dans l'intranet. Ce sont deux groupes GL, auxquels tu relies le bon GG.
+
+Ce que tu as à faire maintenant côté AD
+
+Rien de plus compliqué que ce que tu as déjà commencé :
+
+Créer ces deux groupes GL (accès intranet, accès extranet).
+Mettre les trois GG des départements dans le premier, et GG_EXTERNE dans le second.
+
+Le site web, les deux noms DNS et le HTTPS viendront plus tard, quand tu travailleras sur le serveur Linux et le développement.
+
+Si une partie reste floue, dis-moi laquelle, je peux la reprendre avec un exemple concret de scénario (un employé qui se connecte, un client qui se connecte).
+
+
+
+"Utilisateur":
+ok d'accord mais explique moi comment faire tout ca dans l'ad de facon précise pour que je le fasse direct comme c'est bon
+
+
+
+"Assistant":
+Procédure précise dans « Utilisateurs et ordinateurs Active Directory »
+
+Fais les étapes dans cet ordre : les groupes d'abord, les liens entre groupes ensuite, puis les comptes. Tout se fait avec le clic droit sur une OU, puis Nouveau.
+
+Étape 1 : créer les groupes manquants
+
+Dans l'OU GG (clic droit, Nouveau, Groupe), avec l'étendue Globale et le type Sécurité. Tu as déjà les 4 premiers, il manque les deux groupes d'organisations externes :
+
+Nom	Rôle
+GG_EXT_CLIENTA	Représentants du client A
+GG_EXT_CLIENTB	Représentants du client B
+
+Dans l'OU GL, avec l'étendue Domaine local et le type Sécurité. Tu gardes tes 6 groupes existants pour les partages de fichiers et tu ajoutes :
+
+Nom	Sert à
+GL_APP_INTRANET	Entrer dans l'intranet
+GL_APP_EXTRANET	Entrer dans l'extranet
+GL_CONFIRMATIONS_RW	Créer et imprimer les confirmations
+GL_CONFIRMATIONS_R	Consulter les confirmations
+GL_DOSSIERS_RW	Gérer les dossiers de préparation
+GL_DOSSIERS_R	Lire les dossiers de préparation
+GL_SOLUTIONS_R	Lire les solutions et fiches de contrôle
+GL_MALLETTES_RW	Gérer les mallettes
+GL_MALLETTES_SIGNALER	Signaler un problème sur une mallette
+GL_PRINT_ACCUEIL	Imprimer sur les imprimantes de l'accueil
+GL_PRINT_ANIMATION	Imprimer sur les imprimantes d'animation
+GL_PRINT_PREPARATION	Imprimer sur les imprimantes de préparation
+Étape 2 : relier les GG aux GL
+
+Double-clique sur le groupe GL, onglet Membres, bouton Ajouter, tape le nom du GG, clique sur Vérifier les noms, puis OK. Voici ce que chaque GL doit contenir :
+
+Groupe GL	Membres (GG)
+GL_APP_INTRANET	GG_ACCUEIL, GG_ANIMATION, GG_PREPARATION
+GL_APP_EXTRANET	GG_EXTERNE
+GL_CONFIRMATIONS_RW	GG_ACCUEIL
+GL_CONFIRMATIONS_R	GG_ANIMATION, GG_PREPARATION
+GL_DOSSIERS_RW	GG_PREPARATION
+GL_DOSSIERS_R	GG_ANIMATION
+GL_SOLUTIONS_R	GG_ANIMATION, GG_PREPARATION
+GL_MALLETTES_RW	GG_PREPARATION
+GL_MALLETTES_SIGNALER	GG_ANIMATION
+GL_PRINT_ACCUEIL	GG_ACCUEIL
+GL_PRINT_ANIMATION	GG_ANIMATION
+GL_PRINT_PREPARATION	GG_PREPARATION
+
+Pour les 6 GL existants, ouvre chacun pour lire son nom complet. Les groupes de lecture (_R) reçoivent le GG du département concerné, et ceux de modification (_RW) aussi si tu veux que le département écrive dans son partage.
+
+GG_EXTERNE ne doit apparaître que dans GL_APP_EXTRANET. Les deux groupes GG_EXT_CLIENT... ne vont dans aucun GL pour l'instant : l'application s'en servira pour savoir de quel client il s'agit.
+
+Étape 3 : créer les 23 utilisateurs du personnel
+
+Fais d'abord un seul compte par département, puis duplique-le.
+
+Création d'un compte :
+
+Clic droit sur la sous-OU Utilisateurs du département, Nouveau, Utilisateur.
+Remplis le prénom, le nom, et le nom d'ouverture de session au format prenom.nom en minuscules. Si tu n'as pas les vrais noms, utilise emp001 avec le prénom « Employé » et le nom « 001 », tu pourras les modifier plus tard.
+Clique sur Suivant, saisis un mot de passe temporaire conforme à la complexité Windows (majuscule, minuscule, chiffre, symbole, 8 caractères ou plus).
+Coche L'utilisateur doit changer le mot de passe à la prochaine ouverture de session, puis Suivant, Terminer.
+
+Compléter le compte :
+
+Double-clique dessus. Dans l'onglet Général, tape l'ID dans le champ Description (par exemple EMP-001) pour garder le lien avec l'inventaire.
+Dans l'onglet Organisation, remplis Service avec Accueil, Animation ou Préparation.
+Dans l'onglet Membre de, clique sur Ajouter et ajoute le GG du département.
+
+Dupliquer : clic droit sur ce compte, Copier. Le nouveau compte reprend le département et l'appartenance aux groupes, donc tu n'as plus qu'à saisir le nom, le login et le mot de passe. Pense à changer la description (l'ID).
+
+Répartition :
+
+Département	OU	Groupe	IDs
+Accueil (9)	ACCUEIL\Utilisateurs	GG_ACCUEIL	001, 002, 003, 004, 005, 006, 020, 023, 026
+Animation (7)	ANIMATION\Utilisateurs	GG_ANIMATION	007, 008, 009, 010, 011, 012, 013
+Préparation (7)	PREPARATION\Utilisateurs	GG_PREPARATION	015, 016, 017, 018, 019, 022, 025
+
+Les IDs 014, 021 et 024 n'ont pas de matériel dans l'inventaire : ne les crée pas avant d'avoir la réponse du client.
+
+Étape 4 : le compte de service
+
+Dans l'OU SERVICES : Nouveau, Utilisateur, avec le login svc_webapp. Dans l'onglet Compte de ses propriétés, coche L'utilisateur ne peut pas changer de mot de passe et Le mot de passe n'expire jamais. Décoche le changement obligatoire à la première connexion. Ne l'ajoute à aucun groupe : par défaut, il reste simple membre de Utilisateurs du domaine, ce qui suffit pour lire l'annuaire. Note son mot de passe dans un endroit sûr, l'application en aura besoin plus tard.
+
+Étape 5 : les comptes externes
+
+Dans l'OU EXTERNE, crée 4 comptes de démonstration, avec le changement de mot de passe obligatoire :
+
+Login	Groupes à ajouter dans Membre de
+ext.clienta1	GG_EXTERNE, GG_EXT_CLIENTA
+ext.clienta2	GG_EXTERNE, GG_EXT_CLIENTA
+ext.clientb1	GG_EXTERNE, GG_EXT_CLIENTB
+ext.clientb2	GG_EXTERNE, GG_EXT_CLIENTB
+
+Dans le champ Description de chaque compte, indique le nom du client.
+
+Étape 6 : vérifier
+Ouvre un compte du personnel, onglet Membre de : tu dois voir GG_ de son département, et rien de EXTERNE.
+Ouvre GL_APP_EXTRANET, onglet Membres : il ne doit contenir que GG_EXTERNE.
+Ouvre GG_EXTERNE : il ne doit contenir que les 4 comptes externes, et aucun employé.
+Compte les utilisateurs : 9 + 7 + 7 pour le personnel, 4 pour les externes, 1 compte de service.
+Pour ton rapport
+
+Note que :
+
+EXTERNE est isolée du personnel, sans droit sur les ressources internes ;
+SERVICES contient un compte à droits minimaux, qui ne sert qu'à lire l'annuaire ;
+l'AGDLP est appliquée : les droits sont donnés aux GL, jamais aux personnes.
+
+Quand tu as terminé, dis-moi où tu en es. La suite logique sera de joindre un PC au domaine et de tester la connexion avec un compte nominatif.
+
+
+
+"Utilisateur":
+tout les users sont fait, tous mis dans leurs uo leurs gg gl et tous peuvent se connecter grace au domaine sur le pc mais juste les dossiers sont pas accessible avec \\srv\partage\...
+
+
+
+"Assistant":
+Tu utilises le mauvais chemin
+
+Tu tapes \\srv\partage\..., mais partage n'est pas un partage. C'était le dossier conteneur (C:\$partage), que j'avais dit de ne pas partager. Chaque sous-dossier a son propre partage, donc le chemin ne passe pas par partage :
+
+Dossier	Chemin à taper
+C:\$partage\Accueil	\\srv\Accueil
+C:\$partage\Animation	\\srv\Animation
+C:\$partage\Preparation	\\srv\Preparation
+C:\$partage\Commun	\\srv\Commun
+C:\utilisateurs	\\srv\Utilisateurs$\nom_du_compte
+
+Essaie \\srv\Accueil avec nmeunier.
+
+Si ça répond « Network path not found » ou « not found »
+
+Les partages n'ont pas été créés sur les sous-dossiers. Sur le serveur, ouvre \\localhost dans l'Explorateur : tu dois y voir Accueil, Animation, Preparation et Commun. S'il n'y a rien, ou seulement certains, il faut partager chaque sous-dossier (clic droit, Properties, Sharing, Advanced Sharing, coche Share this folder, et Authenticated Users en Full Control dans Permissions). Partager le parent ne suffit pas à partager ses enfants.
+
+Si ça répond « Access is denied »
+
+Le partage existe, mais ce sont les droits qui bloquent. Vérifie dans cet ordre :
+
+Sur le dossier, onglet Security, le groupe GL du département a bien Modify.
+Le GL contient le bon GG, et l'utilisateur est bien dans ce GG.
+L'utilisateur a fermé puis rouvert sa session depuis son ajout aux groupes.
+Advanced, Effective Access sur le dossier, avec le compte testé, montre l'accès réel.
+Si tu tiens à \\srv\partage\Accueil
+
+C'est possible : il faut partager C:\$partage sous le nom partage, avec Authenticated Users en Full Control. Les droits NTFS de chaque sous-dossier continuent de filtrer, donc la sécurité reste la même. Deux défauts : tout le monde voit les quatre dossiers (sans l'énumération basée sur l'accès), et le dossier racine doit alors laisser les utilisateurs le traverser, donc ne retire pas leurs droits dessus sans les remplacer. Je te conseille les partages séparés, plus propres à justifier dans le rapport.
+
+Ce qu'il me faut pour confirmer
+
+Dis-moi lequel de ces cas s'applique :
+
+\\srv\Accueil fonctionne-t-il ?
+Quel message exact reçois-tu sinon ?
+Que voit-on en ouvrant \\localhost sur le serveur ?
+
+
+
+"Utilisateur":
+la maintenant  le probleme c'est que les users dans leurs uo ne savent pas acceder a leurs dossiers en revanche le dossiers Partage ca marche
+
+
+
+"Assistant":
+Les dossiers de département ou les dossiers personnels ?
+
+Puisque \\srv\partage s'ouvre, le partage et le réseau fonctionnent. Le blocage se situe donc dans les droits des sous-dossiers, ou dans la configuration du dossier personnel. Dis-moi de quels dossiers tu parles, voici les contrôles pour chaque cas.
+
+Cas 1 : \\srv\partage\Accueil (dossiers de département)
+
+Teste avec nmeunier et regarde le message affiché.
+
+a. Vérifier l'accès réel côté serveur. Sur le dossier Accueil, Properties, Security, Advanced, onglet Effective Access, Select a user, choisis nmeunier, puis View effective access.
+
+Si l'accès affiché est vide ou très limité : les groupes sont mal reliés (point b).
+S'il est correct (Modify) : le problème vient du jeton de l'utilisateur ou du partage (points c et d).
+
+b. Contrôler la chaîne des groupes.
+
+nmeunier, onglet Member Of : il doit contenir GG_ACCUEIL.
+GL_ACCUEIL_RW, onglet Members : il doit contenir GG_ACCUEIL.
+Sur le dossier Accueil, onglet Security : GL_ACCUEIL_RW doit figurer avec Modify, et ce doit bien être le groupe du domaine, pas un groupe local du serveur.
+
+Les noms de tes groupes GL étaient tronqués dans ta capture. Vérifie que celui qui a le droit NTFS est celui qui contient le GG, et pas son voisin _R.
+
+c. Rafraîchir le jeton. Un utilisateur ajouté à un groupe pendant qu'il est connecté ne reçoit pas le nouveau droit. Il doit fermer sa session, puis la rouvrir (un simple verrouillage ne suffit pas).
+
+d. Droits de partage. Sur partage, Sharing, Advanced Sharing, Permissions : Authenticated Users doit avoir Full Control. Si Everyone est resté en Read, la lecture marche mais pas l'écriture.
+
+Cas 2 : le lecteur H: (dossier personnel)
+
+Ce cas échoue plus souvent, pour trois raisons.
+
+Le chemin dans l'AD. Sur un compte, onglet Profile, Home folder : \\srv\Utilisateurs$\%username%, avec la lettre H:. Une faute sur le nom du partage suffit à tout bloquer.
+Le partage Utilisateurs$ doit exister. Pour vérifier, tape \\srv\Utilisateurs$ dans l'Explorateur : il est masqué dans les listes, mais il s'ouvre quand on l'écrit en entier.
+Les droits NTFS sur C:\utilisateurs. Les groupes doivent avoir This folder only avec Traverse folder, List folder et Create folders. Sans Create folders, le serveur ne peut pas créer le sous-dossier de l'utilisateur, et H: reste vide ou en erreur.
+
+Ouvre C:\utilisateurs sur le serveur : tu dois y voir un sous-dossier par compte configuré. S'il est vide, la création a échoué : le problème est dans l'un des trois points ci-dessus.
+
+Pourquoi partage marche et pas la suite
+
+L'ouverture de partage ne demande que le droit de lister ce dossier, que tu lui as donné. Chaque sous-dossier a ses propres droits NTFS, et c'est eux qui bloquent tant que les groupes ne sont pas reliés correctement.
+
+Ce qu'il me faut
+Le chemin exact tapé et le message d'erreur (capture si possible).
+Le résultat de Effective Access sur Accueil pour nmeunier.
+Les membres de GL_ACCUEIL_RW (copie de l'onglet Members).
+Si c'est le lecteur personnel : le contenu de C:\utilisateurs.
+
+Avec ça, je te dis lequel des points coince.
+
+
+
+"Utilisateur":
+j'ai regler les problmes j'au oublier de mettre les gg dans les gl d'accueil, préparation et animation
+
+
+
+"Assistant":
+Oui, c'était la cause
+
+Sans le GG dans le GL, aucun droit n'arrivait aux utilisateurs, ce qui explique que seul partage s'ouvrait. C'est l'étape qui applique réellement l'AGDLP.
+
+Pour valider
+
+Les utilisateurs déjà connectés doivent fermer puis rouvrir leur session pour récupérer leurs nouveaux droits. Ensuite, teste avec un compte par département :
+
+Compte	Doit marcher	Doit être refusé
+bbailly (Accueil)	Accueil, Commun, H:	Animation, Preparation
+rdumont (Animation)	Animation, Commun, H:, Preparation en lecture seule	Accueil
+nnoiret (Préparation)	Preparation, Commun, H:	Accueil, Animation
+
+Dans chaque cas, crée un fichier dans les dossiers autorisés et tente d'en créer un dans Preparation avec rdumont : l'écriture doit échouer. Ces tests sont ta preuve de permissions différenciées pour le rapport. Fais des captures de l'accès accordé et de l'accès refusé.
+
+Vérifie aussi que le lecteur H: apparaît pour chaque compte et que C:\utilisateurs contient bien un sous-dossier par utilisateur ayant ouvert une session.
+
+Ce qu'il reste côté AD et serveur
+GPO : lecteurs réseau par département (S: pour le dossier du service, K: pour Commun), imprimantes, politique de mot de passe et verrouillage de session.
+Imprimantes : rôle Print and Document Services, publication dans l'AD et groupes GL_PRINT_*.
+Comptes externes et compte de service : EXTERNE et SERVICES sont encore vides.
+Groupes d'application : GL_APP_INTRANET, GL_APP_EXTRANET et les groupes de ressources, avec leurs liens GG vers GL. Pense à la même vérification de la chaîne.
+Sauvegarde : activer la sauvegarde planifiée et la tester.
+Certificats (AD CS) : pour le HTTPS et le LDAPS, quand tu attaqueras la partie Linux.
+Procédure de gestion des comptes : arrivée, changement de service et départ, à rédiger.
+
+La suite logique est la GPO des lecteurs réseau, qui rend les partages visibles automatiquement sans taper de chemin. Dis-moi si tu veux l'enchaîner.
+
+
+

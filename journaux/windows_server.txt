@@ -5,7 +5,7 @@
 J-1:
 Création de la vm client test et serveur pour les utilisateur de l'equipe de "Derniere minute"
 MDP SRV    -> "@dmin123"
-MDP CLIENT -> "Mdp123"
+MDP CLIENT -> "MDP123"
 
 
 
@@ -42,3 +42,27 @@ Création du DNS et du domaine derniere.minute.lan
 Mot de passe de sécurité de la foret: mdp@123
 
 création de la zone secondaire, pointeur, aliase et DNSSEC
+
+
+
+J-3:
+Réglage du DNS
+Création de l'AD, UO, groupe, utilisateurs
+
+Mots de passe de chaque utilisateur: Test123*
+Mots de passe des externes/service: TEST123*
+
+UO ACCUEIL:
+les GG et GL R et RW
+
+UO ANIMATION:
+les GG et GL R et RW
+
+UO PREPARATION:
+les GG et GL R et RW
+
+UO EXTERNE:
+les GG et GL R et RW
+
+UO SERVICE:
+les GG et GL R et RW
