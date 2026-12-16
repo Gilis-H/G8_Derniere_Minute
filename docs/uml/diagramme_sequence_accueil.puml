@@ -1,0 +1,129 @@
+@startuml sequence_accueil_consultation
+actor "Utilisateur" as U
+boundary "Navigateur" as N
+boundary "VueAccueil" as V
+control "AccueilController" as C
+control "ReservationStatutValidator" as VAL
+control "ReservationService" as S
+entity "Reservation" as R
+control "ReservationModele" as M
+database "escape-game" as BD
+
+== Consultation des réservations en attente ==
+U -> N : ouvre la page d'accueil
+N -> C : GET /accueil
+C -> S : obtenirReservationsEnAttente()
+S -> M : trouverReservationsEnAttente()
+M -> BD : SELECT les réservations selon les filtres fixes\n(dont statut = 'en_attente')
+BD --> M : lignes de réservation correspondantes
+M --> S : liste d'objets Reservation
+S --> C : liste à afficher
+C -> V : afficherAccueil(reservations)
+V --> C : HTML de la page
+C --> N : réponse HTML
+N --> U : affiche la liste des réservations
+
+== Modification du statut d'une réservation ==
+U -> N : choisit une réservation et un nouveau statut
+N -> C : POST /reservations/statut (id, nouveauStatut)
+C -> VAL : validerModification(id, nouveauStatut)
+VAL --> C : données valides ou erreurs
+
+alt identifiant ou statut invalide
+    C -> S : obtenirReservationsEnAttente()
+    S -> M : trouverReservationsEnAttente()
+    M -> BD : SELECT les réservations selon les filtres fixes
+    BD --> M : lignes de réservation correspondantes
+    M --> S : liste d'objets Reservation
+    S --> C : liste à réafficher
+    C -> V : afficherAccueil(reservations, erreurs)
+    V --> C : HTML avec erreurs
+    C --> N : réponse HTML
+    N --> U : affiche les erreurs
+else données valides
+    C -> S : modifierStatut(id, nouveauStatut)
+    S -> M : trouverParId(id)
+    M -> BD : SELECT réservation WHERE id_reservation = id
+    BD --> M : réservation trouvée ou absente
+
+    alt réservation absente
+        M --> S : aucun résultat
+        S --> C : réservation introuvable
+        C -> S : obtenirReservationsEnAttente()
+        S -> M : trouverReservationsEnAttente()
+        M -> BD : SELECT les réservations selon les filtres fixes
+        BD --> M : lignes de réservation correspondantes
+        M --> S : liste d'objets Reservation
+        S --> C : liste à réafficher
+        C -> V : afficherAccueil(reservations, erreur)
+        V --> C : HTML avec erreur
+        C --> N : réponse HTML
+        N --> U : affiche l'erreur
+    else réservation trouvée
+        M -> R : construire l'entité à partir de la ligne
+        R --> M : objet Reservation
+        M --> S : objet Reservation
+        S -> R : changerStatut(nouveauStatut)
+        R --> S : statut modifié ou transition refusée
+
+        alt transition refusée
+            S --> C : erreur de transition
+            C -> S : obtenirReservationsEnAttente()
+            S -> M : trouverReservationsEnAttente()
+            M -> BD : SELECT les réservations selon les filtres fixes
+            BD --> M : lignes de réservation correspondantes
+            M --> S : liste d'objets Reservation
+            S --> C : liste à réafficher
+            C -> V : afficherAccueil(reservations, erreur)
+            V --> C : HTML avec erreur
+            C --> N : réponse HTML
+            N --> U : affiche l'erreur
+        else transition acceptée
+            S -> M : enregistrerStatut(reservation)
+            M -> BD : UPDATE Reservations SET statut = nouveauStatut\nWHERE id_reservation = id
+            BD --> M : statut enregistré ou échec
+
+            alt enregistrement échoué
+                M --> S : échec
+                S --> C : erreur de mise à jour
+                C -> S : obtenirReservationsEnAttente()
+                S -> M : trouverReservationsEnAttente()
+                M -> BD : SELECT les réservations selon les filtres fixes
+                BD --> M : lignes de réservation correspondantes
+                M --> S : liste d'objets Reservation
+                S --> C : liste à réafficher et erreur
+            else enregistrement réussi
+                M --> S : confirmation
+                S -> M : trouverReservationsEnAttente()
+                M -> BD : SELECT les réservations selon les filtres fixes
+                BD --> M : lignes de réservation correspondantes
+                M --> S : liste d'objets Reservation
+                S --> C : liste actualisée et confirmation
+            end
+
+            C -> V : afficherAccueil(reservations, résultat)
+            V --> C : HTML actualisé
+            C --> N : réponse HTML
+            N --> U : affiche le résultat
+        end
+    end
+end
+
+note right of M
+  ReservationModele, le champ statut et ses valeurs
+  restent à définir/implémenter dans le modèle de données.
+  Les filtres appliqués à la consultation sont fixes côté serveur.
+end note
+
+note over C, R
+  Les méthodes de consultation/modification, le validateur de statut
+  et l'état statut de l'entité restent à implémenter.
+  Les valeurs autorisées et les transitions restent à préciser.
+end note
+
+note right of V
+  La vue présente les réservations et le formulaire de changement
+  de statut; elle ne dialogue pas directement avec le modèle.
+end note
+
+@enduml
