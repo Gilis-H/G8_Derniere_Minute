@@ -1,2 +1,15 @@
 utilisateur du serveur : admin
 mdp : root123
+
+ip: 192.168.10.3
+route : 192.168.10.1
+
+2 carte reseau: une externe sur le sous reseau 
+une default switch pour que le serveur linux soit connecté a internet pour installer les services.
+
+installation de httpd (sudo dnf install)
+
+
+ajout d'un index.html dans var/www/html/
+
+une page s'affiche quand on tape l'ip du serveur (192.168.10.2) dans une url.
