@@ -274,3 +274,9 @@ Date : 2026-12-16 08:43:56
 Nolan : Il informe que le journal s’appelle désormais `prompt_journal_nolan.txt` et se trouve dans `journaux/journaux_de_prompt/`.
 
 Assistant IA : J’ai vérifié le fichier présent à `C:\Users\berti\Downloads\projet_inter\G8_Derniere_Minute\journaux\journaux_de_prompt\prompt_journal_nolan.txt` et l’utiliserai désormais comme journal. Le chemin réel est un dossier `journaux_de_prompt` contenant le fichier `prompt_journal_nolan.txt`.
+
+---
+Date : 2026-12-16 08:49:41
+Nolan : Il doit héberger sur Linux les applications Web, la base de données et leurs fichiers, publier l’intranet et l’extranet sous des noms distincts, filtrer les services par le pare-feu local et journaliser les événements utiles.
+
+Assistant IA : J’ai expliqué qu’il faut séparer les deux hôtes virtuels, maintenir la base non exposée (idéalement accessible uniquement en local ou depuis le réseau applicatif), autoriser au pare-feu seulement HTTP/HTTPS selon les clients, et prévoir des journaux Apache, système et pare-feu avec rotation. J’ai demandé de préciser les applications, la base, les noms DNS et la portée réseau avant de proposer les commandes exactes.
