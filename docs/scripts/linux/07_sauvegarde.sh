@@ -35,9 +35,12 @@ done
 nom="dm-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
 [[ ! -e $nom ]] || { message "Archive déjà présente : $nom"; exit 1; }
 message "Début de $nom"
-mysqldump --protocol=socket --default-character-set=utf8mb4 \
-    --single-transaction --quick --routines --events --triggers \
-    --no-tablespaces --set-gtid-purged=OFF escape_game > "$travail/escape_game.sql"
+options=(--protocol=socket --default-character-set=utf8mb4
+    --single-transaction --quick --routines --events --triggers)
+if ! mysqldump --version 2>&1 | grep -qi mariadb; then
+    options+=(--no-tablespaces --set-gtid-purged=OFF)
+fi
+mysqldump "${options[@]}" escape_game > "$travail/escape_game.sql"
 test -s "$travail/escape_game.sql"
 tar -czf "$travail/archive.tar.gz" -C "$PWD/$travail" escape_game.sql \
     -C "$web" intranet extranet

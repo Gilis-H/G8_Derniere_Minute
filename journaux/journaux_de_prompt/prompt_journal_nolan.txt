@@ -298,3 +298,147 @@ Date : 2026-12-16 11:46:58
 Nolan : Il confirme que la connexion SSH avec la clé fonctionne.
 
 Assistant IA : J’ai recommandé comme étape de durcissement facultative de désactiver l’authentification SSH par mot de passe uniquement après avoir testé la clé dans une nouvelle session et gardé la console Hyper-V ouverte. J’ai proposé un drop-in sshd, la validation avec `sshd -t`, le rechargement du service, puis une nouvelle vérification de connexion par clé.
+
+---
+Date : 2026-12-16 11:53:47
+Nolan : Il demande ce que font `docs/scripts/linux/07_sauvegarde.sh` et `08_installer_cron.sh`.
+
+Assistant IA : J’ai expliqué que `07_sauvegarde.sh` sauvegarde en root la base MySQL `escape_game` ainsi que les répertoires `intranet` et `extranet` sous `/var/www/derniere-minute`, dans une archive compressée sous `/var/backups/derniere-minute`, en conservant les 7 plus récentes. `08_installer_cron.sh` installe des dépendances, installe la sauvegarde, l’exécute immédiatement puis la programme chaque jour à 03:00 UTC via cron. J’ai signalé que la sauvegarde est locale et non chiffrée, que `mysqldump` doit pouvoir s’authentifier via socket/configuration root, et que le script d’installation ne configure pas le serveur MySQL lui-même.
+
+---
+Date : 2026-12-16 11:58:11
+Nolan : Il demande une commande pour envoyer les deux scripts de sauvegarde sur son serveur Linux.
+
+Assistant IA : J’ai fourni une commande PowerShell `scp` utilisant la clé SSH du poste pour copier `07_sauvegarde.sh` et `08_installer_cron.sh` depuis le dossier du projet vers le répertoire personnel du compte `admin` sur 192.168.10.2. J’ai précisé que le transfert seul n’exécute pas le script d’installation.
+
+---
+Date : 2026-12-16 13:43:49
+Nolan : Il demande de l’aide pour envoyer `creer_base_escape_game.sh` et le fichier SQL associé sur le serveur Linux.
+
+Assistant IA : J’ai vérifié que les deux fichiers sont dans `docs/scripts/` et qu’ils doivent rester côte à côte, car le shell script charge `creer_base_escape_game.sql` depuis son propre répertoire. J’ai fourni une commande PowerShell `scp` vers `admin@192.168.10.2:~/`, avec la clé SSH. J’ai précisé que le transfert ne lance pas le script et que le SQL est prévu pour une base vide, pas une migration.
+
+---
+Date : 2026-12-16 13:47:07
+Nolan : Il confirme que les deux fichiers ont été envoyés au serveur.
+
+Assistant IA : J’ai conseillé de vérifier leur présence dans le dossier personnel de `admin`, puis de lancer le script uniquement si le schéma `escape_game` est vide ou n’existe pas. J’ai rappelé que le SQL ne migre pas une base existante et qu’il peut demander une authentification MySQL distincte de SSH.
+
+---
+Date : 2026-12-16 14:01:36
+Nolan : En exécutant `sudo sh 04_base.sh` depuis le dossier `linux`, le script répond `Script absent : creer_base_escape_game.sql`. Il colle un script qui calcule le répertoire SQL avec `dirname "$0"/../db`, vérifie aussi `insert_items.sql` et `insert_employes.sql`, puis les importe. `cat sh 04_base.sh` renvoie une erreur pour le fichier `sh` absent avant d’afficher le contenu de `04_base.sh`. Il demande où stocker la base sur Linux.
+
+Assistant IA : J’ai expliqué que `04_base.sh` cherche les fichiers SQL dans le dossier `db` situé à côté du dossier `linux` (par exemple `~/db/` si le script est dans `~/linux/`), et que le fichier envoyé précédemment dans `~/` ne sera donc pas trouvé. J’ai précisé que les fichiers SQL source sont distincts des fichiers de données MySQL/MariaDB, qui restent normalement sous `/var/lib/mysql`, et qu’il ne faut pas y copier les `.sql`. J’ai aussi signalé que le script utilise des fonctionnalités Bash et doit être lancé avec `sudo bash 04_base.sh`, et qu’il exige `creer_base_escape_game.sql`, `insert_items.sql` et `insert_employes.sql` côte à côte. Enfin, j’ai attiré l’attention sur le possible décalage entre le schéma `Animateur` de la version SQL précédemment envoyée et la vérification `Employe` dans ce script.
+
+---
+Date : 2026-12-16 14:03:41
+Nolan : Il précise qu’il ne possède pas `insert_items.sql` ni `insert_employes.sql`.
+
+Assistant IA : J’ai vérifié le projet : il ne contient qu’un fichier SQL, `creer_base_escape_game.sql`. Le script `04_base.sh` ne peut donc pas s’exécuter tel quel. J’ai recommandé de ne pas fabriquer les fichiers de données ni de relancer le script avant de déterminer si l’objectif est seulement de créer le schéma ou aussi d’insérer des données initiales; j’ai relevé que la requête finale du shell script attend `Employe`, tandis que le schéma disponible définit `Animateur`.
+
+---
+Date : 2026-12-16 14:18:23
+Nolan : Il demande de récupérer depuis GitHub la branche `insert_db` les fichiers `insert_items.sql` et `insert_employes.sql`.
+
+Assistant IA : J’ai confirmé que les deux fichiers existent sous `docs/scripts/db/` à la révision `61f4bef409d018633108cf250b4935baecd5410d`. Leur schéma correspondant `creer_base_escape_game.sql` dans cette branche définit notamment `Employe`, `Departement` et `Fonction_employe`; il faut donc vérifier ou prendre le SQL de création de cette même branche, car la copie locale précédemment envoyée était une autre version qui n’a pas `Employe`. J’ai donné des commandes curl pour télécharger les deux fichiers dans `~/db/`, sans lancer l’import.
+
+---
+Date : 2026-12-16 14:26:34
+Nolan : Il demande comment vérifier que `creer_base_escape_game.sql` dans `~/db/` correspond à la branche GitHub `insert_db`.
+
+Assistant IA : J’ai donné une vérification d’empreinte Git en lecture seule : depuis le serveur, `git hash-object ~/db/creer_base_escape_game.sql` doit retourner le SHA Git blob `fff1360e605fab1c57c2ea189b2e781f1c3f613a` de la version `insert_db`. J’ai également indiqué de vérifier la présence des tables `Employe`, `Departement` et `Fonction_employe` si Git n’est pas installé.
+
+---
+Date : 2026-12-16 14:31:18
+Nolan : Les deux fichiers `insert_*.sql` sont dans `~/db/`, tandis que ses scripts Linux sont dans `~/dm/scripts/linux/`; il demande si cette organisation est correcte.
+
+Assistant IA : J’ai expliqué que `04_base.sh` résout son dossier de données comme `$(dirname "$0")/../db`, donc avec cette arborescence il cherchera `~/dm/scripts/db/`, pas `~/db/`. J’ai recommandé de garder les scripts d’installation dans `~/dm/scripts/linux/` et de placer les trois SQL requis, y compris le schéma `creer_base_escape_game.sql` compatible avec la branche `insert_db`, dans `~/dm/scripts/db/`.
+
+---
+Date : 2026-12-16 14:39:24
+Nolan : Il précise que `creer_base_escape_game.sql` est actuellement dans le dossier `~/dm/scripts/linux/` et demande la commande pour le déplacer dans `db`.
+
+Assistant IA : J’ai fourni la commande `mkdir -p ~/dm/scripts/db && mv ~/dm/scripts/linux/creer_base_escape_game.sql ~/dm/scripts/db/`, puis une commande `ls -l` pour vérifier que les trois fichiers SQL requis sont présents ensemble dans le répertoire attendu. J’ai précisé de ne pas lancer l’import avant d’avoir vérifié que le SQL de schéma est celui compatible avec les inserts `insert_db`.
+
+---
+Date : 2026-12-16 14:43:27
+Nolan : Il indique qu’il reste un dossier `~/db/` et qu’un dossier `db/` a aussi été créé dans `~/dm/scripts/`.
+
+Assistant IA : J’ai précisé que le dossier `~/db/` peut rester : `04_base.sh` ne l’utilisera pas. Il faut que les deux fichiers `insert_items.sql` et `insert_employes.sql` soient également copiés ou déplacés vers `~/dm/scripts/db/`, avec le schéma. J’ai donné des commandes de copie sans écrasement et recommandé de vérifier les trois fichiers dans le chemin exact.
+
+---
+Date : 2026-12-16 14:44:54
+Nolan : `04_base.sh` a exécuté `creer_base_escape_game.sql` et `insert_items.sql`, puis a échoué pendant `insert_employes.sql` avec `ERROR 1146: Table 'escape_game.Employe' doesn't exist`.
+
+Assistant IA : J’ai expliqué que le schéma actuellement utilisé n’a pas créé la table `Employe` attendue par le script d’insertion. L’import est probablement partiel : la base existe et les données de `insert_items.sql` peuvent déjà y être insérées. J’ai recommandé de ne pas relancer l’installation ni supprimer la base avant d’avoir vérifié l’empreinte du SQL de création et les tables présentes, et demandé si des données sont à conserver.
+
+---
+Date : 2026-12-16 14:44:54
+Nolan : L’empreinte de `~/dm/scripts/db/creer_base_escape_game.sql` est `710770327a5f3269195700dc08b1456291701965`, différente de celle de la branche `insert_db`. `SHOW TABLES` montre le schéma ancien avec `Animateur`, sans `Employe`, `Departement` ni `Fonction_employe`. Nolan confirme qu’il faut préserver les données.
+
+Assistant IA : J’ai confirmé que la base est un ancien schéma et probablement partiellement alimentée (les inserts de `insert_items.sql` ont été exécutés avant l’échec). J’ai repéré dans `insert_db` `migrer_employes_equipes.sql`, qui ajoute ces tables et refuse de continuer si Animateur, Equipe ou Reservations contiennent déjà des lignes. J’ai indiqué de sauvegarder la base puis de contrôler ces compteurs et les contraintes de Reservations avant d’appliquer la migration. Je n’ai recommandé aucune suppression ni nouvel import.
+
+---
+Date : 2026-12-16 14:44:54
+Nolan : Il a créé une archive de sauvegarde avec `mariadb-dump` et `gzip -t` n’a retourné aucune erreur. Les compteurs Animateur, Equipe et Reservations sont tous à zéro. `SHOW CREATE TABLE Reservations` confirme les clés étrangères `Reservations_ibfk_1` et `Reservations_ibfk_2` attendues par la migration.
+
+Assistant IA : J’ai confirmé que la sauvegarde semble valide et que les préconditions de `migrer_employes_equipes.sql` correspondent à la structure actuellement observée. J’ai indiqué de télécharger et d’exécuter d’abord cette migration seule, puis de vérifier la création de `Employe`, avant d’importer `insert_employes.sql`. J’ai insisté pour ne pas relancer `04_base.sh` ou `insert_items.sql`, et d’arrêter à toute erreur car les changements DDL peuvent être partiels.
+
+---
+Date : 2026-12-16 14:51:34
+Nolan : Après la migration et l’import des employés, `SELECT COUNT(*) AS employes FROM Employe;` retourne 35.
+
+Assistant IA : J’ai confirmé que les 35 employés sont maintenant présents dans la base `escape_game`, que l’import a réussi et qu’il ne faut pas relancer les scripts d’initialisation ou d’insertion qui pourraient dupliquer les données.
+
+---
+Date : 2026-12-16 14:51:58
+Nolan : Il demande quelle est la prochaine étape après l’import des 35 employés.
+
+Assistant IA : J’ai recommandé de vérifier les nombres d’énigmes et accessoires, de créer une nouvelle sauvegarde de la base après migration/import, puis de configurer un compte MySQL applicatif à privilèges minimaux (pas root) et de déployer les deux VirtualHosts Apache. J’ai demandé le langage/framework des applications et l’emplacement de leur code avant de proposer la configuration Apache et la connexion DB.
+
+---
+Date : 2026-12-16 14:53:13
+Nolan : Il demande si la sauvegarde mentionnée correspond au script de sauvegarde.
+
+Assistant IA : J’ai confirmé que le script peut être utilisé s’il est installé sous `/usr/local/sbin/dm-backup`, mais signalé qu’il exige déjà `/var/www/derniere-minute/intranet/public` et `extranet/public`. Comme ces sites ne sont pas encore nécessairement déployés, j’ai conseillé le dump direct de la base avec `mariadb-dump` pour cette sauvegarde post-migration, ou d’attendre que les répertoires Web requis existent avant d’exécuter le script complet.
+
+---
+Date : 2026-12-16 14:55:33
+Nolan : Il précise que `07_sauvegarde.sh` se trouve dans `scripts/linux` et demande comment le lancer.
+
+Assistant IA : J’ai indiqué la commande `sudo bash ~/dm/scripts/linux/07_sauvegarde.sh`, en précisant que le script peut aussi être lancé depuis son emplacement sans installation préalable, mais qu’il échouera si les répertoires attendus `/var/www/derniere-minute/intranet/public` et `extranet/public` n’existent pas. Pour une sauvegarde base seule, j’ai renvoyé vers `mariadb-dump`.
+
+---
+Date : 2026-12-16 14:56:03
+Nolan : Il demande comment vérifier que les deux sites Web fonctionnent.
+
+Assistant IA : J’ai proposé de vérifier d’abord les répertoires `intranet/public` et `extranet/public`, la configuration et l’état Apache, puis de tester localement les VirtualHosts avec `curl` en envoyant un en-tête `Host` correspondant aux noms configurés (`intranet.derniere-minute.lan`, `extranet.derniere-minute.lan`). J’ai expliqué qu’un test localhost ne valide pas le DNS ni l’accès depuis un autre poste; il faut aussi vérifier la résolution DNS et tester depuis un client autorisé.
+
+---
+Date : 2026-12-16 14:56:52
+Nolan : `httpd -S` indique un VirtualHost par défaut `refus.invalid` sur le port 80 et, sur 443, des VirtualHosts pour `refus.invalid`, `intranet.derniere.minute.lan` et `extranet.derniere.minute.lan`.
+
+Assistant IA : J’ai interprété cela comme une configuration où seuls les sites HTTPS ont des VirtualHosts nommés, le port HTTP servant de rejet par défaut. J’ai corrigé les noms à utiliser lors des tests (séparateurs par points, pas de tiret) et proposé des tests HTTPS locaux avec `curl --resolve` pour envoyer le bon Host/SNI sans dépendre du DNS; j’ai précisé que cette sortie seule ne valide ni les certificats, ni le contenu, ni le DNS.
+
+---
+Date : 2026-12-16 14:57:49
+Nolan : Les tests HTTPS locaux des deux noms échouent tous deux avec `curl: (60) SSL certificate problem: self-signed certificate`; le serveur présente un certificat auto-signé non reconnu par le magasin de confiance du système.
+
+Assistant IA : J’ai expliqué que la négociation TLS atteint le serveur et qu’il présente un certificat, mais que curl refuse de le considérer fiable. Pour un diagnostic temporaire uniquement, j’ai proposé `curl -k` afin de vérifier le code HTTP et le contenu du VirtualHost, en rappelant de ne pas utiliser cette option en production. J’ai recommandé un certificat signé par une CA d’entreprise pour l’intranet ou un certificat public pour l’extranet avec un vrai domaine public et DNS public.
+
+---
+Date : 2026-12-16 14:58:48
+Nolan : Le test local de l’intranet renvoie HTTP 403.
+
+Assistant IA : J’ai vérifié le script `03_sites.sh` : il configure délibérément l’intranet avec `Require all denied` et crée `/etc/httpd/dm-intranet.inc` fermé par défaut. Le script `05_sso.sh` remplace cette règle uniquement après validation d’un domaine AD, DNS/Kerberos et d’une keytab valide. Le 403 est donc attendu et sécurisé tant que le SSO n’est pas configuré; il ne faut pas mettre `Require all granted`. Même après SSO, le test local depuis 127.0.0.1 restera refusé car la politique limite l’accès aux sous-réseaux internes et aux utilisateurs authentifiés.
+
+---
+Date : 2026-12-16 15:00:27
+Nolan : Le test local de l’extranet avec `curl -k` retourne `Extranet HTTP 200`.
+
+Assistant IA : J’ai confirmé que le VirtualHost HTTPS de l’extranet répond et sert une page. J’ai précisé que le script `03_sites.sh` crée une page HTML de test par défaut ; le 200 valide donc Apache et le routage du nom vers le VirtualHost, mais pas encore l’application réelle tant que son code n’est pas déployé. L’option `-k` ne vérifie pas la confiance du certificat et doit rester limitée au diagnostic.
+
+---
+Date : 2026-12-16 15:20:50
+Nolan : Il demande quelles étapes suivre maintenant pour préparer le déploiement de l’application.
+
+Assistant IA : J’ai consulté le guide `docs/scripts/linux/README.md` et l’arborescence `app/`. Le guide prévoit une application MVC PHP placée sous `app/public`, `controllers`, `models`, `views` et `config`, puis transférée vers `~/dm/livraison/<site>/` avant copie vers `/var/www/derniere-minute/<site>/`. Dans le dépôt actuel, `controllers`, `models`, `views` et `config` ne contiennent que `.gitkeep`; `public` ne contient que les sous-dossiers `css`, `images` et `js`, sans point d’entrée. J’ai donc indiqué que le 200 observé est une page de test et qu’il faut d’abord disposer du code applicatif avant le déploiement.
