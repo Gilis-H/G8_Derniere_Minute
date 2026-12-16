@@ -2053,3 +2053,132 @@ Comment le formuler dans le rapport
 Une sauvegarde incrémentale par blocs est exécutée chaque jour à 22 h sur un disque dédié. Une copie complète de la machine virtuelle est exportée chaque samedi à 7 h vers un support externe. La perte de données maximale est de 24 heures. La restauration est testée sur une cible isolée.
 
 Si ton intention était d'avoir deux plannings distincts dans Windows Server Backup, ça reste possible avec Task Scheduler et la commande de sauvegarde en ligne de commande, mais c'est plus lourd à maintenir pour le même résultat. Dis-moi si tu veux cette variante ou si tu gardes l'export Hyper-V pour la complète.
+
+
+
+"Utilisateur":
+Que sauvegarder ?
+l'état du systeme, donc le DHCP, DNS, AD, dossiers et fichier, systeme, volumes.
+
+Quelle fréquence ?
+Une sauvegarde par jour a 22h de façon incrémentale
+Une sauvegarde par semaine du serveur au complete
+
+Combien de temps, d'exemplaires ?
+Pendant 1 mois et 3-4 versions
+
+Ou stocker ?
+Dans un disque secondaire servant de stockage pour les sauvegardes
+
+Capacité nécessaire ?
+Le plus possible mais sinon au moins 2x la taille du stockage initial 
+
+Durée maximale de la sauvegarde ?
+Pour la complete, peu etre long (en fonction de la taille des données)
+Pour l'incrémental, assez "rapide" demande quelque minutes et s'exécute la nuit quand peronne ne travaille
+
+Temps de réstauration ?
+Serveur entier: ~1-3h (faut voir la tete de l'ordi aussi)
+DHCP, DNS, AD: ~10minutes
+Fichiers: ~5minutes
+
+Automatique ou manuelle ?
+Auto pour sauvegarde quotidienne
+Manuelle pour sauvegarde hebdomadaire (vm)
+Manuelle pour la restauration
+
+Méthode la plus appropriée ?
+Sur un vrai serveur mais sinon sur vm windows serveur, WS backup et import HyperV
+
+Support le plus approprié ?
+SSD de façon générale mais HDD ici
+Sur HDD (économies)
+- Performance: ok (100 à 150 mo/S)
+- Fiabilité: bof (disque < SSD)
+- Pérénnité: +/- ok (3-5ans à surveillé)
+- Portabilité: ok (se branche et débranche facilement)
+- Prix des supports: ok (c'est pas cher le stockage HDD surtout par rapport à maintenant #datacenter #rama1000€)
+- Compatibilité: ok (HDD)
+- Robustesse: (HDD, sensible a la casse)
+- Emcombrement: ok 
+
+j'ai remplie ca comme plan de sauvegarde qu'en pense tu ?
+
+
+
+"Assistant":
+Ton plan est bon, avec quelques points à corriger
+
+Tu as répondu à toutes les questions du cours, avec des choix cohérents (HDD, incrémentale la nuit, tests). Voici ce que je corrigerais avant de le rendre.
+
+Erreurs ou imprécisions
+Ton texte	Problème	Correction
+« État du système, donc le DHCP, DNS, AD... »	L'état du système contient l'AD, le DNS (zones intégrées à l'AD), SYSVOL et le registre. Il ne contient pas la base DHCP et pas les dossiers.	Sépare : état du système (AD, DNS, SYSVOL), volume C: (système, base DHCP, partages, dossiers personnels).
+« 1 mois et 3-4 versions »	Les deux chiffres ne vont pas ensemble : une sauvegarde par jour pendant un mois donne environ 30 versions.	Sauvegarde quotidienne : 7 à 14 versions, selon la taille du disque. Export hebdomadaire : 4 versions, soit 1 mois.
+« WS backup et import HyperV »	L'import sert à restaurer, pas à sauvegarder.	WS Backup et export Hyper-V pour sauvegarder, import Hyper-V pour restaurer.
+« AD : ~10 minutes »	Optimiste. La restauration de l'AD impose un redémarrage en mode DSRM, la restauration de l'état du système, puis un redémarrage.	Compte supprimé : 2 min (corbeille AD). DHCP : 5 à 10 min. AD complet : 30 à 60 min. À remplacer par ta mesure réelle après le test.
+« Capacité : le plus possible, sinon 2x »	Trop vague pour un plan.	Calcule : espace utilisé sur C: × 2 à 3, et donne le chiffre (voir plus bas).
+« #datacenter #rama1000€ »	Ton trop familier pour un rapport.	« Le coût par Go est faible et le rapport capacité/prix est favorable. »
+Éléments manquants
+Où vont les exports hebdomadaires ? Tu dis « disque secondaire » pour tout. Il faut préciser que l'export Hyper-V va sur un disque externe, hors du serveur. Sinon, tu n'as pas de copie hors site.
+Critère « prix des unités de lecture/écriture » : il manque dans ta liste. Réponse : nul, le lecteur est intégré au disque et il suffit d'un port USB.
+Robustesse : ta phrase n'a pas d'évaluation. Ajoute « faible à moyenne ».
+GPO, export DHCP et configuration du switch : ils ne figurent pas dans « que sauvegarder ». Ajoute-les.
+Sauvegarde ou archivage : le cours fait la distinction. Une phrase suffit : tu fais de la sauvegarde (remise en service), pas de l'archivage légal.
+Test de restauration : le cours dit qu'une sauvegarde jamais restaurée a peu de valeur. Prévois une section dédiée.
+Objectifs : perte maximale de données (24 h) et temps de remise en service (environ 2 h).
+Un point de cohérence sur la sauvegarde hebdomadaire
+
+Windows Server Backup fait déjà de l'incrémental par blocs, et chaque sauvegarde est restaurable seule. Ta « complète hebdomadaire » correspond donc à l'export Hyper-V du samedi, comme tu l'as écrit pour la VM. Dis-le explicitement : la complète n'est pas une seconde tâche de Windows Server Backup.
+
+Version corrigée, à copier
+
+Que sauvegarder ?
+État du système (AD, DNS, SYSVOL), volume C: (système, base DHCP, partages, dossiers personnels), GPO, configuration DHCP, configuration du switch, et la VM complète.
+
+Quelle fréquence ?
+Tous les jours à 22 h : sauvegarde incrémentale par blocs avec Windows Server Backup. Chaque samedi à 7 h : export complet de la VM avec Hyper-V. Après chaque modification : export DHCP et GPO.
+
+Combien de temps, combien d'exemplaires ?
+Sauvegarde quotidienne : 7 à 14 versions selon la capacité du disque. Export hebdomadaire : 4 versions (1 mois). Exports DHCP et GPO : 4 versions.
+
+Où stocker ?
+Sauvegarde quotidienne sur un disque dédié (VHDX) hébergé sur un disque physique distinct de la VM. Exports hebdomadaires sur un disque dur externe, stocké hors du serveur.
+
+Capacité nécessaire ?
+Au moins 2 à 3 fois l'espace utilisé : espace utilisé sur C: = ___ Go, soit ___ Go pour la première sauvegarde, plus environ ___ Go par jour de modifications.
+
+Durée maximale ?
+Première sauvegarde et export complet : plus longs, selon le volume. Incrémentale quotidienne : quelques minutes, exécutée la nuit quand personne ne travaille.
+
+Temps de restauration ?
+Fichier : 5 min. Compte AD supprimé : 2 min. DHCP ou GPO : 5 à 10 min. AD complet : 30 à 60 min. Serveur entier : 1 à 3 h, selon le matériel de destination.
+
+Automatique ou manuelle ?
+Automatique pour la sauvegarde quotidienne. Manuelle pour l'export hebdomadaire de la VM (automatisable avec le Planificateur de tâches) et pour la restauration.
+
+Méthode la plus appropriée ?
+Sur un serveur physique : Windows Server Backup (image complète). Sur une VM : Windows Server Backup plus export et import Hyper-V.
+
+Support le plus approprié ?
+Un SSD serait idéal, mais on retient un HDD par économie.
+
+Performances : bonnes (100 à 150 Mo/s)
+Fiabilité : moyenne (pièces mécaniques, inférieure au SSD)
+Pérennité : moyenne (3 à 5 ans, à surveiller)
+Portabilité : très bonne (se branche sur n'importe quel PC)
+Prix des supports : très bon (coût par Go faible)
+Prix des unités de lecture/écriture : nul (intégré au disque)
+Compatibilité : très bonne (NTFS, Windows et Hyper-V)
+Robustesse : faible à moyenne (sensible aux chocs)
+Encombrement : très bon (boîtier de poche, stockable hors du serveur)
+
+Remarques
+
+Sauvegarde, pas archivage : le but est la remise en service.
+Objectifs : perte maximale de 24 h, remise en service en environ 2 h.
+Test de restauration sur une cible isolée (commutateur virtuel privé), avec chronométrage.
+BitLocker sur le disque externe s'il quitte la salle.
+
+
+
