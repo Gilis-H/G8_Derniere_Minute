@@ -2351,3 +2351,260 @@ Ces cardinalités supposent une mallette prête et des exemplaires physiques qui
 Deux détails restent à corriger. Dans le MCD, `Fonction` porte encore `id_departement` au lieu de `id_fonction`. Dans le MLD, les départs des flèches vers `Departement` et `Fonction` sont encore inversés.
 
 **Avant le commit**, ajoute les fichiers V3 et V2 à Git. Les anciennes images sont encore dans l’index et les nouvelles ne sont pas suivies. J’ai uniquement mis à jour ton journal.
+
+Honoré :
+peux tu adapter le fichier create_db pour qu'il corresponde au nouvel mld
+
+Assistant IA (suivi) :
+Je vais comparer le script de création au MLD V2, puis vérifier les conséquences pour l’import des CSV. Je laisse les contrôles métier pour demain.
+
+Le MLD V2 remplace `Animateur` et `Affectation` par des liens directs. Les deux scripts d’insertion utilisent encore l’ancien schéma. Je vais les adapter aussi pour que l’installation reste utilisable, sans inventer d’identifiants de connexion pour les employés.
+
+Le script et les deux imports sont adaptés. Je vais les tester dans une instance MySQL 8.4 temporaire, sans toucher à ta base existante.
+
+La vérification des fichiers SQL ne signale pas d’erreur de format. Le test MySQL est encore en cours. Il vérifie aussi qu’une deuxième séance pour la même réservation est refusée.
+
+Assistant IA :
+J’ai adapté `docs/scripts/db/creer_base_escape_game.sql` au **MLD V2** et mis à jour `insert_employes.sql`, `insert_items.sql` et ton journal.
+
+**Testé sur MySQL 8.4** dans une base temporaire. Les 18 tables ont été créées et les imports ont chargé 35 employés, 11 énigmes et 15 accessoires. Une réservation fictive a pu être validée puis associée à une séance. MySQL a refusé la deuxième séance pour cette réservation, comme prévu.
+
+Le script s’utilise sur une **base vide**. Ta base actuelle reste intacte. La procédure `reserver_creneau` attend désormais l’identifiant du créneau et le nombre de participants. Les employés importés gardent `email` et `mdp` à `NULL` car le CSV ne les fournit pas.
+
+J’ai retenu un seul référent par équipe et une seule équipe par client. Cette contrainte bloque aussi la création d’une deuxième équipe si l’ancienne est conservée. La gestion de l’historique, les réservations simultanées et la disponibilité des mallettes restent à traiter demain.
+
+Honoré :
+Je viens de fix une erreur de typo, et j'ai cru comprendre que le serveur linux avait du mal avec mysql et qu'on était parti sur mariaDb
+
+peux tu adapter les scripts sql en conséquences ?
+[MLDV3.drawio.png et MCDV4.drawio.png]
+
+Assistant IA (suivi) :
+Je vais vérifier les scripts présents dans le dépôt, corriger `Sceance` en `Seance` et tester la création et les imports sur MariaDB.
+
+Le MLD V3 affiche `Reservation.id_seance` à la place de `id_scenario`, alors que la flèche pointe vers `Scenario`. Je conserve `id_scenario` et le lien unique `Seance.id_reservation`, conformément au MCD. J’ai aussi ajouté une migration pour renommer la table et sa clé sans recréer une base V2.
+
+Assistant IA :
+J’ai adapté les scripts à **MariaDB** et corrigé `Sceance.id_sceance` en `Seance.id_seance`.
+
+Dans `docs/scripts/db/`, choisis le parcours correspondant à ta base.
+
+- **Base vide** — Exécute `creer_base_escape_game.sql`, puis `insert_employes.sql` et `insert_items.sql`.
+- **Base V2 déjà sous MariaDB** — Après sauvegarde, exécute uniquement `migrer_mld_v2_v3.sql`. Ce script renomme la table et sa clé. Il ne transfère pas les données de MySQL vers MariaDB.
+
+J’ai testé les deux parcours sur MariaDB 10.4.32 en local. Les 18 tables, 35 employés, 11 énigmes et 15 accessoires ont été chargés. La séance de test et ses trois clés étrangères ont été conservées après migration.
+
+**À corriger sur le MLD V3** — Dans `Reservation`, la flèche vers `Scenario` correspond à `id_scenario`. J’ai gardé ce champ en SQL. Le lien avec la séance passe déjà par `Seance.id_reservation`.
+
+Le guide Linux mentionne encore MySQL. Je n’ai pas pu confirmer le moteur installé sur le serveur et je n’ai rien déployé. Journal d’Honoré mis à jour.
+
+Honoré :
+la flèche de seance à reservation est dans le mauvais sens et j'ai toujours besoin de id_scenario
+
+Assistant IA (suivi) :
+Je vais vérifier le sens de la flèche par rapport aux cardinalités du MCD et confirmer où se trouve `id_scenario` dans le SQL.
+
+Assistant IA :
+**Garde `id_scenario` dans `Reservation`.** Il est déjà présent dans le SQL. Sur ton MLD V3, remplace `Reservation.id_seance` par `Reservation.id_scenario`.
+
+Pour la séance, je garderais le sens actuel. Dans le MCD, une réservation donne lieu à zéro ou une séance. Dans ton MLD, les flèches vont de la clé étrangère vers la clé primaire référencée.
+
+- `Reservation.id_scenario` → `Scenario.id_scenario`
+- `Seance.id_reservation` → `Reservation.id_reservation`
+
+Par exemple, la réservation 42 peut exister avant sa validation. Quand tu crées la séance, tu inscris 42 dans `Seance.id_reservation`. Le `NOT NULL` oblige chaque séance à avoir une réservation et le `UNIQUE` empêche une deuxième séance pour la même réservation.
+
+Le SQL respecte déjà ces règles. J’ai seulement mis à jour ton journal.
+
+Honoré :
+sur le mld
+
+Assistant IA :
+Sur le **MLD V3**, la flèche pointe vers la bonne table, mais ses extrémités sont mal alignées. Elle semble partir de `Seance.id_seance` et arriver sur `Reservation.id_client`.
+
+Dans Draw.io, relie précisément ces champs, avec la pointe à droite du symbole →.
+
+- `Seance.id_reservation` → `Reservation.id_reservation`
+- `Reservation.id_scenario` → `Scenario.id_scenario`
+
+Dans `Reservation`, remplace donc `id_seance` par `id_scenario`. Garde `id_seance` comme clé primaire de `Seance`. Le SQL est déjà aligné sur ces liens.
+
+Honoré :
+comme ceci ?
+[Capture du MLD corrigé]
+
+Assistant IA (suivi) :
+Je vérifie les deux flèches corrigées sur ta capture et je consigne l’échange dans ton journal.
+
+Assistant IA :
+Oui, **les deux flèches sont maintenant correctes** et correspondent au SQL.
+
+- `Seance.id_reservation` → `Reservation.id_reservation`
+- `Reservation.id_scenario` → `Scenario.id_scenario`
+
+Pour la lisibilité, réaligne aussi les flèches vers `Statut` et `Creneau`. Sur la capture, elles semblent partir de `id_equipe` et `id_client`. Fais-les partir respectivement de `id_statut` et `id_creneau`.
+
+Honoré :
+c'est fait
+
+Assistant IA (suivi) :
+Je note la correction dans ton journal.
+
+Assistant IA :
+Avec ce réalignement, les liens de `Reservation` vers `Statut` et `Creneau` correspondent au SQL. Aucune modification du script n’est nécessaire.
+
+Honoré :
+Tu peux remplacer le fichiermld V2 par celui-ci ? 
+[Capture du MLD]
+
+Assistant IA (suivi) :
+Je vais chercher le fichier source de ta capture et vérifier que je remplace bien le MLD V2.
+
+Assistant IA :
+J’ai remplacé `docs/modèleDB/MLD-V2.drawio.png` par l’export complet `MLDV4.drawio.png` trouvé dans tes téléchargements. J’ai conservé le nom du fichier dans le dépôt et vérifié que la copie est identique à la V4.
+
+Honoré :
+as-tu adapté tout les scripts sql par ces modifs ?
+
+Assistant IA (suivi) :
+Je vais vérifier les cinq scripts SQL du dépôt, y compris les migrations, et distinguer ceux qui s’appliquent au MLD actuel.
+
+Assistant IA :
+**Oui pour les trois scripts d’installation MariaDB.** J’ai vérifié les six fichiers SQL du dépôt. Les dernières corrections de flèches ne nécessitent aucun changement supplémentaire. Le SQL contient déjà `Reservation.id_scenario → Scenario.id_scenario` et `Seance.id_reservation → Reservation.id_reservation`.
+
+Sur une base vide, exécute uniquement ces fichiers dans l’ordre.
+
+1. `creer_base_escape_game.sql`
+2. `insert_employes.sql`
+3. `insert_items.sql`
+
+Les trois autres fichiers sont des migrations. `migrer_mld_v2_v3.sql` sert uniquement à renommer `Sceance` et `id_sceance` sur une base V2. J’ai conservé `migrer_employes_equipes.sql` et `migrer_fonctions_jeu.sql` pour les anciens schémas. Ils sont incompatibles avec le MLD actuel.
+
+Honoré :
+pas besoin des fichiers migrer car on va la recréer de zéro ce sera plus simple
+
+Assistant IA (suivi) :
+Je vais retirer les trois migrations et vérifier que les scripts et la documentation indiquent bien comment repartir d’une base vide.
+
+Assistant IA :
+J’ai supprimé les trois fichiers de migration et mis à jour l’index Git. La base existante reste intacte.
+
+Pour repartir de zéro sur une base MariaDB vide, exécute les trois scripts de `docs/scripts/db/` dans cet ordre.
+
+1. `creer_base_escape_game.sql`
+2. `insert_employes.sql`
+3. `insert_items.sql`
+
+J’ai aussi indiqué cet ordre dans le script de création et mis à jour ton journal.
+
+Honoré :
+est-ce que je peux tester de lancer les script pour phpmyadmin? où ça va coincer car c'est pas mariadb
+
+Assistant IA (suivi) :
+Je vais vérifier quelles instructions du script dépendent de MariaDB et comment identifier le serveur utilisé par phpMyAdmin.
+
+Assistant IA :
+**Oui, tu peux tester avec phpMyAdmin.** [phpMyAdmin](https://www.phpmyadmin.net/) permet de gérer MySQL et MariaDB. J’ai vérifié que ton installation XAMPP contient MariaDB 10.4.32, la version utilisée pour les tests précédents.
+
+Pour confirmer le serveur auquel phpMyAdmin est connecté, ouvre l’onglet **SQL** et exécute cette requête.
+
+```sql
+SELECT VERSION();
+```
+
+- Si le résultat contient **MariaDB**, tu peux lancer les imports.
+- Si c’est **MySQL**, la ligne `SET SESSION check_constraint_checks = ON;` du script de création risque de bloquer. Retire cette ligne dans une copie destinée au test MySQL.
+
+**Vérifie d’abord que la base `escape_game` est absente ou vide.** Les trois fichiers ciblent explicitement cette base, même si tu en sélectionnes une autre dans phpMyAdmin.
+
+Dans l’onglet **Importer**, charge les fichiers un par un, dans cet ordre.
+
+1. `creer_base_escape_game.sql`
+2. `insert_employes.sql`
+3. `insert_items.sql`
+
+Tu devrais obtenir 18 tables, 35 employés, 11 énigmes et 15 accessoires. Les scripts ont été testés en ligne de commande. Je n’ai pas testé l’import via ton interface phpMyAdmin.
+
+Honoré :
+actuellement sur l'ad le nom de domaine derniere.minute.lan est configuré , cependenat aucune adresse mail n'y est configuré, 
+
+est-ce que cela est contraignant pour le SSO, peux tu l'expliquer brièvement pour savoir si je m'égare
+
+Assistant IA (suivi) :
+Je vais vérifier quel identifiant le SSO prévu utilise et si l’application dépend du champ `email`.
+
+Assistant IA :
+**Non, le SSO Kerberos prévu pour ton intranet fonctionne sans adresse mail.** Une fois connecté à Windows avec son compte AD, l’employé peut être reconnu par l’intranet grâce à un ticket Kerberos.
+
+Par exemple, `honore@derniere.minute.lan` peut être un [identifiant de connexion AD (UPN)](https://learn.microsoft.com/en-us/windows/win32/ad/naming-properties) même si aucune boîte mail n’existe.
+
+Le point à prévoir dans ton projet, c’est le lien entre le compte AD et la fiche `Employe`. Pour retrouver le rôle de chacun, je te conseille d’ajouter un champ unique `identifiant_ad` et de laisser `email` facultatif.
+
+Honoré :
+dans quel cas de figure l'email serait utile ? 
+
+Assistant IA (suivi) :
+Je vais distinguer les usages de l’adresse mail pour les employés et pour les clients dans ton projet.
+
+Assistant IA :
+Dans ton projet, **l’adresse mail d’un employé servirait surtout à lui envoyer des notifications**. Par exemple, le préparateur pourrait être averti qu’une réservation vient d’être validée, ou l’animateur qu’une séance a été annulée.
+
+Si chacun consulte ses tâches sur l’intranet et qu’aucun envoi de mail n’est prévu, tu peux retirer `Employe.email` du MLD. Le SSO Kerberos fonctionne sans ce champ.
+
+Je garderais **`Client.email`** pour la connexion à l’extranet. Il pourrait aussi servir à envoyer une confirmation de réservation ou un lien de réinitialisation du mot de passe si vous configurez un service d’envoi.
+
+Honoré :
+après disccusion concernant le SSO
+
+j'ai retiré mail et mdp pour les employées et j'ai rajjouté id_ad, ce dernier correspond systématiquement à l'identifiant_suggere se trouvant de le fichier csv 
+[MCDv5.drawio.png et MLDv5.drawio.png]
+
+Assistant IA (suivi) :
+Je vais adapter `Employe` et l’import au modèle V5, puis vérifier sur MariaDB que chaque `id_ad` correspond exactement à l’`identifiant_suggere` du CSV.
+
+Assistant IA :
+J’ai adapté `creer_base_escape_game.sql` et `insert_employes.sql` au modèle V5. Dans `Employe`, `id_ad` remplace `email` et `mdp`. Il est obligatoire, unique et ne peut pas être vide. `id_employe` reste la clé primaire. Les comptes clients restent inchangés.
+
+**Vérifié sur MariaDB 10.4.32** — Les 35 employés ont chacun le bon `id_ad`, identique à leur `identifiant_suggere` dans le CSV. Cette vérification ne couvre pas les comptes réels dans Active Directory.
+
+J’ai ajouté les deux schémas V5 dans `docs/modèleDB/` en conservant les anciennes versions. Les modifications V5 ne sont pas encore indexées dans Git. Dans le MCD V5, il reste une coquille à corriger dans `Fonction` où `id_departement` devrait être `id_fonction`.
+
+Honoré :
+voici le mcdv6 avec le fix sur la table function
+[MCDv6.drawio.png]
+
+Assistant IA (suivi) :
+Je vais ajouter le MCD V6 au projet et vérifier que `Fonction.id_fonction` correspond au script SQL.
+
+Assistant IA :
+J’ai ajouté `docs/modèleDB/MCDv6.drawio.png` en conservant la V5. La correction est bonne. `Fonction.id_fonction` correspond au MLD V5 et au script SQL, qui ne nécessite aucun changement.
+
+Le journal est à jour. Le MCD V6 n’est pas encore indexé dans Git.
+
+Honoré :
+tu peux mettre les modèleDB précédent dans un dossier, défauts
+
+Assistant IA (suivi) :
+Je vais ranger les anciennes versions dans `docs/modèleDB/défauts/` et garder le MCD V6 et le MLD V5 à la racine.
+
+Assistant IA :
+J’ai déplacé les trois anciens fichiers dans `docs/modèleDB/défauts/`. Seuls le MCD V6 et le MLD V5 restent à la racine de `docs/modèleDB/`. Le journal est à jour. Les déplacements ne sont pas encore indexés dans Git.
+
+Honoré :
+avec nos données actuel, pouvons nous tester le SSO ? où bien nous manque-t-il quelque chose ?
+
+Assistant IA (suivi) :
+Je vais vérifier ce que le dépôt contient pour le SSO et distinguer ce qu’on peut tester avec les données actuelles de ce qui dépend du serveur et de l’AD.
+
+Assistant IA :
+**Vous pouvez tester le SSO Kerberos avec un seul compte AD, sans MariaDB ni adresse mail.** Pour tester aussi les droits de l’employé dans l’application, il manque encore le lien entre Apache et la base.
+
+**Premier point à corriger** — Sur la branche `serveur_linux`, `docs/scripts/linux/config.sh` indique encore `DOMAINE_AD=www.derniere.minute.lan`. Tu m’as confirmé que le domaine est `derniere.minute.lan`. Vérifie-le sur le contrôleur avec `(Get-ADDomain).DNSRoot` et utilise la valeur renvoyée dans la configuration déployée.
+
+Avant le test, vérifiez que le nom de l’intranet résout vers AlmaLinux, que le certificat est reconnu, que les horloges sont synchronisées et qu’Apache dispose de la clé Kerberos correspondant au service HTTP enregistré dans l’AD. [Guide Kerberos de Microsoft](https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance)
+
+Depuis une session Windows du domaine, sur le réseau interne, lancez `klist.exe get HTTP/intranet.derniere.minute.lan`, puis ouvrez `https://intranet.derniere.minute.lan` dans Edge. Le test réussit si la page s’ouvre sans nouvelle saisie et que le journal Apache indique une réponse 200 avec le bon utilisateur.
+
+**Côté application**, les 35 identifiants du CSV sont distincts. Apache prévoit de transmettre une identité complète comme `nmeunier@DERNIERE.MINUTE.LAN`, alors que `Employe.id_ad` contient `nmeunier`. Le code PHP devra vérifier le domaine puis rechercher le compte dans MariaDB. Sur `insert_db`, le dossier `app/` est encore vide de code.
+
+J’ai vérifié le dépôt. La configuration réellement déployée et les comptes AD restent à confirmer.
