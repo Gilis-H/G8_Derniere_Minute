@@ -57,6 +57,12 @@ Apache XAMPP et MariaDB réelle. Jeu de quatre séances dont deux simultanées, 
 Tours 224–228 · Défense orale et journal
 Essais de fiches PHP, SQL et POO, explication des mots-clés et rédaction du guide Markdown. Clarification du message de confirmation, vérification des tests et consolidation du journal individuel.
 
+Tours 229–241 · Intranet et diagrammes
+Organisation des journaux, objets PHP, diagrammes de séquence SSO et suppression des accès de démonstration et de test.
+
+Tours 242–247 · Intégration et interfaces
+Analyse et résolution de la PR nº 3, présentation des réservations, explication du planning JavaScript et analyse de la PR nº 4.
+
 HISTORIQUE INDIVIDUEL
 
 Chaque tour regroupe une intervention et les réponses disponibles. Sources locales et journaux du commit b0de0e3. Les résumés anciens ne sont pas des transcriptions exactes. Réponses manquantes aux tours 192 à 194 et 215. Vérifier les informations personnelles et réseau avant diffusion.
@@ -693,6 +699,9 @@ Le script contient les données actuelles des deux CSV et doit être exécuté u
 [Version abrégée distincte du journal initial]
 Assistant :
 J’ai remplacé les tables temporaires par des insertions directes avec LAST_INSERT_ID(). Le test sur une instance MariaDB isolée confirme 11 énigmes, 15 accessoires (18 unités) et 14 liens directs. ACC06 reste sans énigme. Les descriptions du matériel vont dans commentaire, la difficulté est absente du MLD et les mallettes restent non renseignées. Le script contient les données actuelles des CSV et s’exécute une seule fois sur une base fraîche.
+
+[Résumé du tour 67 conservé depuis main]
+Honoré demande de corriger `docs/scripts/importer_les_csv` pour respecter le MLD fourni en image, sans créer de tables supplémentaires, avec `docs/csv/enigmes_escape_game.csv` et `docs/csv/materiel_escape_game.csv`.
 
 —— Tour 68 ——
 Honoré :
@@ -4914,3 +4923,101 @@ J’avais laissé sept références à `atelier` dans trois fichiers PHP. J’ai
 J’ai vérifié qu’il ne reste aucune occurrence de `atelier` dans les fichiers suivis hors journaux. Les 33 tests passent.
 
 Les modifications sont locales. La PR nº 3 n’a pas encore été mise à jour.
+
+—— Tour 244 ——
+Honoré :
+résout les conflits selon ce que tu m'as dit
+
+Assistant IA (suivi) :
+Je vais vérifier que la PR nº 3 n’a pas changé, puis intégrer WIP dans ta branche en conservant le service PHP de WIP et le schéma MariaDB de ta branche. Je préserverai aussi tes modifications locales.
+
+Assistant IA (suivi) :
+Les deux conflits sont résolus localement. Les 25 fichiers PHP passent le contrôle de syntaxe, les 33 tests de préparation réussissent et le service de réservation charge bien les classes nécessaires à l’accueil. Je vais publier la résolution sur la branche source et vérifier l’état de la PR.
+
+Assistant IA :
+✅ **Les deux conflits sont résolus et les corrections ont été poussées sur GitHub.**
+
+| Fichier | Version conservée |
+|---|---|
+| `reservation_service.php` | `wip/2026-12-14` |
+| `creer_base_escape_game.sql` | `web/optimisation_adaptation` |
+
+### Vérifications
+
+- ✅ 25 fichiers PHP syntaxiquement valides.
+- ✅ 33 tests de préparation réussis.
+- ✅ Aucun conflit restant.
+- ✅ GitHub confirme que la PR est fusionnable.
+
+**Commit :** `1cc07a3`
+
+Tu peux désormais finaliser la [Pull Request nº 3](https://github.com/Gilis-H/G8_Derniere_Minute/pull/3).
+
+Je l'ai laissée ouverte pour que tu puisses effectuer la fusion toi-même.
+
+Il reste à vérifier la création automatique des séances après validation d'une réservation par l'accueil.
+
+—— Tour 245 ——
+Honoré :
+peux tu rajouter du css pour réservation et accueil afin de garder la même Da que pour les deux autres ?
+
+Assistant IA (suivi) :
+Je vais comparer les quatre pages et leurs styles, puis harmoniser Réservation et Accueil avec Préparation et Responsable. Je vérifierai aussi les formulaires et l’affichage sur mobile.
+
+Assistant IA (suivi) :
+Les deux pages pointent par défaut vers un fichier `style.css` absent. Je vais réutiliser la feuille de Préparation et Responsable. Pour l’accueil, je vais regrouper les onze colonnes en fiches lisibles sur mobile, en gardant les actions et les données existantes.
+
+Assistant IA (suivi) :
+Les fiches d’accueil et les étapes du formulaire utilisent maintenant les couleurs et les boutons des deux autres pages. Je vais tester les vues avec des données fictives, notamment une adresse e-mail longue, pour repérer les débordements sur mobile sans écrire dans MariaDB.
+
+Assistant IA :
+J’ai harmonisé **Réservation et Accueil** avec les deux autres pages. La [nouvelle feuille CSS](app/public/css/reservations.css) réutilise leur en-tête bleu foncé, leurs cartes blanches et leurs boutons vert foncé.
+
+Le formulaire de réservation passe de deux colonnes à une sur mobile. À l’accueil, j’ai remplacé le tableau de onze colonnes par une fiche par réservation, avec le statut et les commandes de modification.
+
+J’ai vérifié les quatre vues dans Edge à 360 et 1 280 pixels avec des données fictives. Aucun débordement horizontal détecté. Je n’ai pas testé l’enregistrement en base.
+
+—— Tour 246 ——
+Honoré :
+la page de l'accueil n'a pas pour vocation d'être utilisée sur mobile 
+de plus, peux tu me faire une explication de fichier js ligne par ligne
+
+Assistant IA (suivi) :
+Je vais remettre l’accueil en tableau pour faciliter la comparaison des réservations sur ordinateur, puis documenter `planning.js` ligne par ligne en reliant chaque instruction au sélecteur de mallette.
+
+Assistant IA (suivi) :
+L’accueil affiche maintenant une réservation par ligne, avec le statut et le bouton d’enregistrement côte à côte. J’ai aussi vérifié que `planning.js` est le seul fichier JavaScript du site. Il pilote les sélecteurs de Préparation. Je vais annoter ses 46 lignes dans un guide séparé.
+
+Assistant IA (suivi) :
+Le tableau tient sans défilement horizontal aux trois largeurs testées, de 1 280 à 1 920 pixels. Le guide est rédigé. Je vérifie maintenant que son exemple de deux séances à 14 h et d’une séance à 15 h correspond au comportement du script.
+
+Assistant IA :
+**Accueil** affiche désormais un tableau pour ordinateur, avec une réservation par ligne et sept colonnes. J’ai vérifié dans Edge qu’il tient sans défilement horizontal à 1 280, 1 440 et 1 920 pixels avec des données fictives. Le formulaire client reste adapté au mobile.
+
+Le [guide de planning.js ligne par ligne](docs/planning_js.md) explique les 46 lignes du script de Préparation. Il montre pourquoi une mallette choisie à 14 h disparaît des autres séances simultanées et reste disponible à 15 h. J’ai vérifié les quatre étapes de l’exemple avec le script original et des menus simulés.
+
+Le JavaScript reste inchangé. Les modifications sont locales, sans commit ni push.
+
+—— Tour 247 ——
+Honoré :
+maintenant analyse les conflits de la pr actuelle
+
+Assistant IA (suivi) :
+Je vais identifier la PR ouverte sur GitHub, vérifier les commits des deux branches et simuler la fusion dans une copie temporaire, sans modifier ton travail local.
+
+Assistant IA (suivi) :
+La PR nº 4 bloque sur deux scripts SQL et trois chemins de journaux. J’ai aussi vérifié que les dernières modifications de l’accueil et le guide JavaScript sont encore locaux. Ils ne font donc pas partie de cette PR.
+
+Assistant IA :
+La [PR nº 4](https://github.com/Gilis-H/G8_Derniere_Minute/pull/4), de `wip/2026-12-14` vers `main`, est bloquée sur **cinq fichiers**. J’ai reproduit la fusion des commits `b930845` et `e526170` dans une copie temporaire. Aucun conflit PHP.
+
+**SQL — conserver les deux fichiers de WIP ensemble.**
+
+- `creer_base_escape_game.sql` ajoute le scénario de la mallette, permet une séance sans mallette et relie chaque accessoire à son éventuelle énigme.
+- `insert_items.sql` récupère les identifiants générés avec `LAST_INSERT_ID()` pour créer ces liens. Avec le schéma de main, la colonne manque. Avec l’import de main sur le schéma WIP, les liens restent vides.
+
+**Journaux — conserver un seul journal consolidé dans `journaux/Honore/`.** Main a déplacé deux archives que WIP a supprimées après consolidation. Le troisième conflit porte sur le journal principal, modifié dans WIP et supprimé à son ancien emplacement dans main. Je recommande de reprendre la version WIP, de vérifier les variantes des anciens échanges avant de retirer les doublons et de garder les trois captures de main.
+
+Le tour 244 manque dans le journal local et figure dans l’historique de cette conversation. Les tours 245 et 246, les changements d’interface et le guide JavaScript sont encore locaux.
+
+Aucun conflit résolu, aucun commit ni push.

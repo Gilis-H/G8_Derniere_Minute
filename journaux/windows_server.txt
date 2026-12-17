@@ -4,30 +4,97 @@
 
 J-1:
 Création de la vm client test et serveur pour les utilisateur de l'equipe de "Derniere minute"
+LOGIN SRV  -> Administrator
 MDP SRV    -> "@dmin123"
-MDP CLIENT -> "Mdp123"
+
+LOGIN CLIENT -> CLIENT
+MDP CLIENT -> "MDP123"
+
+
 
 J-2:
 Attribution d'une ip  au serveur 
 192.168.10.3
 /29 -> 255.255.255.248
 
-Création de scope pour chaque vlan de l'entrepreise
+Création de scope pour chaque vlan de l'entreprise
 
 ACCUEIL:
 192.168.20.0
-passerelle en 192.168.10.1
-ip dns 192.168.10.3
+O3 = passerelle en 192.168.20.1
+06 = ip dns 192.168.10.3
+15 = DERNIERE.MINUTE.lan
 Attribution DHCP = 192.168.20.10 - 192.168.20.30
 
 ANIMATION:
 192.168.30.0
-passerelle en 192.168.30.1
-ip dns 192.168.10.3
+03 = passerelle en 192.168.30.1
+06 = ip dns 192.168.10.3
+15 = DERNIERE.MINUTE.lan
 Attribution DHCP = 192.168.30.10 - 192.168.30.30
 
 PREPARATION:
 192.168.40.0
-passerelle en 192.168.40.1
-ip dns 192.168.40.3
+03 = passerelle en 192.168.40.1
+06 = ip dns 192.168.10.3
+15 = DERNIERE.MINUTE.lan
 Attribution DHCP = 192.168.40.10 - 192.168.40.30
+
+Création du DNS et du domaine derniere.minute.lan
+
+Mot de passe de sécurité de la foret: mdp@123
+
+création de la zone secondaire, pointeur, aliase et DNSSEC
+
+
+
+J-3:
+Réglage du DNS
+Création de l'AD, UO, groupe, utilisateurs
+
+Mots de passe de chaque utilisateur: Test123*
+Mots de passe des externes/service: TEST123*
+
+UO ACCUEIL:
+les GG et GL R et RW
+
+UO ANIMATION:
+les GG et GL R et RW
+
+UO PREPARATION:
+les GG et GL R et RW
+
+UO EXTERNE:
+les GG et GL R et RW
+
+UO SERVICE:
+les GG et GL R et RW
+
+Plan de sauvegarde théorique:
+Une sauvegarde complete par semaine le samedi a 7h
+une sauvegarde incrémentale par jour au soir a 22h-23h
+
+Création des sauvegardes et mise en place des backups
+1. créer un nouveau disque servant pour stocker les sauvegardes
+2. Une sauvegarde par jour à 22h
+3. Sauvegarde faite manuellement pour le test
+
+Plan de sauvegarde réel:
+Une sauvegarde par jour à 22h
+
+
+
+J-4:
+Correction dans le dns de l'intranet et extranet pointant vers un enregistrement linux(192.168.10.2) dans le DNS
+
+Créer les groupe:
+-> GL_APP_INTRANET	GG_ACCUEIL, GG_ANIMATION, GG_PREPARATION
+-> GL_APP_EXTRANET	GG_EXTERNE
+-> ajouter chacun des GG dans les GL respectif
+
+dans la FLZ créer un enregistrement linux pointant vers l'ip 192.168.10.2
+créer les 2 aliasses intranet et extranet pointant vers derniere.minute.lan sur linux
+
+Mot de passe HTTP\intranet.derniere.minute.lan: 1motDEpasseLONG
+
+tentative de connection avec le serveur linux par rapport au sso
