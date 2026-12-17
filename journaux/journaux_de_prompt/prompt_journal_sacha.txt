@@ -1490,4 +1490,646 @@ Ok niquel ca marche.
 
 
 
-""
+"Utilisateur"
+sur le switch ceci est configuré:
+
+! Stack Manager :
+! Chassis :
+system name SW-Projet
+system daylight savings time disable
+! Configuration:
+! VLAN :
+vlan 1 enable name "VLAN 1"
+vlan 10 enable name "Serveurs"
+vlan 10 port default 1/1
+vlan 10 port default 1/2
+vlan 10 port default 1/3
+vlan 10 port default 1/4
+vlan 20 enable name "Accueil"
+vlan 20 port default 1/5
+vlan 20 port default 1/6
+vlan 20 port default 1/7
+vlan 20 port default 1/8
+vlan 20 port default 1/9
+vlan 20 port default 1/10
+vlan 20 port default 1/11
+vlan 20 port default 1/12
+vlan 20 port default 1/13
+vlan 20 port default 1/14
+vlan 20 port default 1/15
+vlan 20 port default 1/16
+vlan 20 port default 1/17
+vlan 20 port default 1/18
+vlan 30 enable name "Animation"
+vlan 30 port default 1/19
+vlan 30 port default 1/20
+vlan 30 port default 1/21
+vlan 30 port default 1/22
+vlan 30 port default 1/23
+vlan 30 port default 1/24
+vlan 30 port default 1/25
+vlan 30 port default 1/26
+vlan 30 port default 1/27
+vlan 30 port default 1/28
+vlan 30 port default 1/29
+vlan 30 port default 1/30
+vlan 30 port default 1/31
+vlan 30 port default 1/32
+vlan 40 enable name "Preparation"
+vlan 40 port default 1/33
+vlan 40 port default 1/34
+vlan 40 port default 1/35
+vlan 40 port default 1/36
+vlan 40 port default 1/37
+vlan 40 port default 1/38
+vlan 40 port default 1/39
+vlan 40 port default 1/40
+vlan 40 port default 1/41
+vlan 40 port default 1/42
+vlan 40 port default 1/43
+vlan 40 port default 1/44
+vlan 40 port default 1/45
+vlan 40 port default 1/46
+! VLAN SL:
+! IP :
+ip service ftp
+ip service ssh
+no ip service telnet
+ip service udp-relay
+ip service http
+ip service network-time
+ip service snmp
+ip service secure-http
+ip interface "mgmt" address 192.168.1.10 mask 255.255.255.0 vlan 1 ifindex 1
+ip interface "vlan10" address 192.168.10.1 mask 255.255.255.248 vlan 10 ifindex 2
+ip interface "vlan20" address 192.168.20.1 mask 255.255.255.224 vlan 20 ifindex 3
+ip interface "vlan30" address 192.168.30.1 mask 255.255.255.224 vlan 30 ifindex 4
+ip interface "vlan40" address 192.168.40.1 mask 255.255.255.224 vlan 40 ifindex 5
+! IPMS :
+! AAA :
+aaa authentication http "local"
+! PARTM :
+! 802.1x :
+! QOS :
+! Policy manager :
+! Session manager :
+! SNMP :
+! RIP :
+! IPv6 :
+! IP multicast :
+! IPRM :
+! RIPng :
+! Health monitor :
+health threshold temperature 78
+! Interface :
+! Udld :
+! Port Mapping :
+! Link Aggregate :
+! VLAN AGG:
+! 802.1Q :
+! Spanning tree :
+bridge mode 1x1
+! Bridging :
+! Bridging :
+! Port mirroring :
+! UDP Relay :
+ip helper address 192.168.10.3
+! System service :
+swlog console level info
+! SSH :
+! VRRP :
+! Web :
+! AMAP :
+! Lan  Power :
+! NTP :
+! RDP :
+! VLAN STACKING:
+! EFM-OAM :
+! SAA :
+! Loopback-detection :
+! ERP :
+! TEST-OAM :
+! DHL :
+! LLDP :
+! DHCP Server :
+! Stack Split-Protection Helper :
+! Openflow :
+
+que puis je ajouter d'autre notamment niveau sécu. pour rappel serveur windows connecter au switch, serveur linux qui garde le site et la db connecter au switch et différente vlan pour les utilisteurs qui se connect au switch. 
+
+avant de faire quoi que ce soit dit moi juste ce que je POURRAIS ajouter sur le switch
+
+
+
+"Assistant":
+Ce que tu pourrais ajouter sur le switch
+
+Je ne propose que des pistes, rien n'est à appliquer pour l'instant. Ton snapshot montre que le Telnet est déjà coupé et que le SSH est actif.
+
+1. Administration du switch
+
+Tes services ftp, http et snmp sont encore actifs, alors que ce sont les plus exposés.
+
+Piste	Intérêt	Risque
+Désactiver ftp et http (garder ssh et secure-http)	Supprime les accès en clair	Faible
+Changer le mot de passe admin par défaut	Priorité n°1	Aucun, mais ne l'oublie pas
+Politique de mots de passe (longueur, complexité)	Comptes plus robustes	Faible
+Verrouillage après échecs de connexion	Contre le brute force	Un blocage possible en cas d'erreurs
+Timeout de session et bannière d'avertissement	Bonne pratique, facile à justifier	Aucun
+Sécuriser ou couper snmp (communautés par défaut)	Évite la lecture de la config par le réseau	Faible
+Limiter l'administration au VLAN 10 par une ACL	Seuls les serveurs administrent le switch	Risque de se bloquer si c'est mal fait
+NTP vers le serveur Windows	Horodatage cohérent des logs	Aucun
+2. Sécurité des ports
+Piste	Intérêt	Risque
+Désactiver les ports inutilisés (1/47 à 1/50)	Réduit la surface d'attaque	Aucun
+Port-security (limite de MAC par port)	Contre le branchement d'un switch ou d'un PC non prévu	Pas sur les ports serveurs : les VM présentent plusieurs MAC
+Protection BPDU	Coupe un port qui reçoit un faux switch	Faible
+Détection de boucle	Évite une boucle de câblage	Faible
+Limitation du broadcast (storm control)	Contre les tempêtes réseau	Faible
+Spanning tree : ports utilisateurs en mode « edge »	Mise en service plus rapide, plus sûre	Faible
+3. Protection du DHCP
+Piste	Intérêt	Risque
+DHCP snooping	Bloque un faux serveur DHCP	Élevé : mal réglé, il bloque les réponses légitimes
+Protection contre l'usurpation ARP	Contre le détournement du trafic	Moyen
+Filtrage d'adresse source (IP source guard)	Un poste ne peut pas emprunter une autre IP	Moyen, dépend du snooping
+
+Ces trois protections se règlent ensemble, et il faut déclarer le port du serveur Windows comme « de confiance ». À faire en dernier.
+
+4. Filtrage entre VLAN (ACL)
+
+C'est ce qui protège réellement tes serveurs :
+
+Piste	Intérêt
+Clients vers Linux : web seulement	Le site reste accessible, ni SSH ni base de données depuis les postes
+Clients vers Windows : services du domaine seulement	Pas de RDP ni de WinRM depuis les postes
+Isolation entre départements	Accueil, Animation et Préparation ne se voient pas
+Autoriser le ping vers les serveurs	Dépannage
+Refuser les services d'administration vers le switch	Complète le point 1
+
+Les choix d'isolation sont à valider avec le client : par exemple, un partage d'imprimante entre départements les fait tomber.
+
+5. Le réseau visiteurs (lacune du cahier des charges)
+
+Le sujet demande du DHCP « aux appareils du réseau visiteurs simulé ». Il manque donc :
+
+un VLAN visiteurs (par exemple le 50), avec son interface IP, son scope DHCP et sa place dans le plan d'adressage ;
+des ACL qui l'isolent du réseau interne, avec accès limité à Internet ou à l'extranet.
+
+C'est la seule piste de cette liste que je qualifierais de nécessaire pour le sujet.
+
+6. Gestion et supervision
+Piste	Intérêt
+Journalisation vers un serveur (syslog)	Garder les événements hors du switch, utile pour une analyse après incident
+Niveau de logs adapté	Moins de bruit sur la console
+LLDP	Cartographie des équipements branchés
+Déplacer la gestion hors du VLAN 1	Ton interface mgmt est sur le VLAN par défaut : mieux vaut un VLAN de gestion dédié ou le VLAN 10
+7. Pistes avancées, facultatives
+Piste	Remarque
+802.1X (authentification des postes)	S'appuie sur l'AD et un serveur NPS/RADIUS sur le Windows. Très cohérent avec ton projet, mais lourd à mettre en place. À réserver si tu as du temps.
+Trunk et agrégation (LACP)	Inutile tant qu'aucun autre switch ou hôte multi-VLAN n'est branché. Tes serveurs sont en accès simple.
+Mon ordre de priorité
+Mot de passe admin, désactivation de ftp et http, snmp revu.
+Ports inutilisés coupés, protection BPDU.
+ACL de protection des serveurs.
+VLAN visiteurs.
+Port-security, journalisation, NTP.
+DHCP snooping en dernier, après validation complète du DHCP.
+Rappel utile
+
+Sauvegarde après chaque bloc avec copy running certified. Chaque règle de filtrage se teste avec un PC par VLAN avant de passer à la suivante.
+
+Dis-moi lesquelles tu veux retenir, et je te prépare le script correspondant dans le bon ordre.
+
+
+
+"Utilisateur":
+en reppartant de la 
+Ce que tu pourrais ajouter sur le switch
+Je ne propose que des pistes, rien n'est à appliquer pour l'instant. Ton snapshot montre que le Telnet est déjà coupé et que le SSH est actif.
+
+
+
+"Assistant":
+Commandes des points 2 à 7
+
+Le point 1 (administration) est déjà détaillé plus haut. Voici les commandes pour les autres, sans rien appliquer. La syntaxe d'AOS 6 varie d'une release à l'autre : une commande refusée se retape avec ? pour voir les options. Les lignes marquées (à vérifier) sont celles dont je suis le moins sûr.
+
+2. Sécurité des ports
+interfaces 1/47-50 admin-state disable
+
+port-security 1/5-46 admin-state enable
+port-security 1/5-46 maximum 2
+port-security 1/5-46 violation restrict
+
+bpdu-shutdown 1/5-46 admin-state enable
+
+loopback-detection enable
+loopback-detection port 1/5-46 enable        (à vérifier)
+
+interfaces 1/5-46 flood broadcast rate 50    (à vérifier : l'unité dépend de la release)
+
+Pas de port-security sur 1/1-4 : tes serveurs sont des VM Hyper-V, qui présentent plusieurs MAC. Si tu crées le VLAN visiteurs (point 5), les ports 1/47-48 serviront à autre chose que la désactivation.
+
+Pour les ports utilisateurs en mode « edge » du spanning tree, la commande dépend de la version : cherche avec bridge 1x1 ?.
+
+3. Protection du DHCP (à faire en dernier)
+ip helper dhcp-snooping enable
+ip helper dhcp-snooping vlan 20
+ip helper dhcp-snooping vlan 30
+ip helper dhcp-snooping vlan 40
+ip helper dhcp-snooping port 1/1 trust       (à vérifier)
+
+Remplace 1/1 par le port où est branché le serveur Windows. Mal réglé, le snooping bloque les réponses DHCP légitimes : active-le un VLAN à la fois, avec un PC branché, et garde ip helper dhcp-snooping disable sous la main.
+
+Pour la protection ARP et le filtrage d'adresse source, les commandes varient trop selon la release. Cherche arp ? et ip helper ? sur ton switch.
+
+4. ACL de filtrage entre VLAN
+policy network group NET_ACC 192.168.20.0 mask 255.255.255.224
+policy network group NET_ANI 192.168.30.0 mask 255.255.255.224
+policy network group NET_PRE 192.168.40.0 mask 255.255.255.224
+policy network group OTH_ACC 192.168.30.0 mask 255.255.255.224 192.168.40.0 mask 255.255.255.224
+policy network group OTH_ANI 192.168.20.0 mask 255.255.255.224 192.168.40.0 mask 255.255.255.224
+policy network group OTH_PRE 192.168.20.0 mask 255.255.255.224 192.168.30.0 mask 255.255.255.224
+
+policy service HTTP destination tcp port 80
+policy service HTTPS destination tcp port 443
+policy service group SVC_WEB HTTP HTTPS
+policy service ICMP protocol 1
+policy service MYSQL destination tcp port 3306
+policy service PGSQL destination tcp port 5432
+policy service group SVC_DB MYSQL PGSQL
+policy service SSH destination tcp port 22
+policy service TELNET destination tcp port 23
+policy service RDP destination tcp port 3389
+policy service WINRM destination tcp port 5985
+policy service group SVC_ADMIN SSH TELNET RDP WINRM
+
+policy action A_ALLOW disposition accept
+policy action A_DENY disposition deny
+
+policy condition C_WEB_LINUX destination ip 192.168.10.2 service group SVC_WEB
+policy condition C_ICMP_LINUX destination ip 192.168.10.2 service ICMP
+policy condition C_DB_LINUX destination ip 192.168.10.2 service group SVC_DB
+policy condition C_ALL_LINUX destination ip 192.168.10.2
+policy condition C_ADMIN_WIN destination ip 192.168.10.3 service group SVC_ADMIN
+policy condition C_ACC_TO_OTH source network group NET_ACC destination network group OTH_ACC
+policy condition C_ANI_TO_OTH source network group NET_ANI destination network group OTH_ANI
+policy condition C_PRE_TO_OTH source network group NET_PRE destination network group OTH_PRE
+
+policy rule R_WEB_LINUX   precedence 500 condition C_WEB_LINUX  action A_ALLOW
+policy rule R_ICMP_LINUX  precedence 490 condition C_ICMP_LINUX action A_ALLOW
+policy rule R_ADMIN_WIN   precedence 450 condition C_ADMIN_WIN  action A_DENY
+policy rule R_DB_LINUX    precedence 400 condition C_DB_LINUX   action A_DENY
+policy rule R_ISOL_ACC    precedence 200 condition C_ACC_TO_OTH action A_DENY
+policy rule R_ISOL_ANI    precedence 200 condition C_ANI_TO_OTH action A_DENY
+policy rule R_ISOL_PRE    precedence 200 condition C_PRE_TO_OTH action A_DENY
+policy rule R_DENY_LINUX  precedence 100 condition C_ALL_LINUX  action A_DENY
+
+qos apply
+
+Rien n'est actif avant qos apply, et qos revert annule ce qui n'est pas encore appliqué. Les règles R_ISOL_* (isolation entre départements) sont un choix de ma part, pas une exigence du sujet : supprime-les si les services doivent communiquer, par exemple pour partager des imprimantes. Si ton site n'écoute pas sur 80 et 443, adapte HTTP et HTTPS.
+
+5. VLAN visiteurs
+
+Le sujet parle d'un « réseau visiteurs simulé ». Ce VLAN n'existe pas encore dans ton plan d'adressage. Proposition, avec les ports 1/47-48 (jusqu'ici inutilisés) :
+
+vlan 50 enable name "Visiteurs"
+vlan 50 port default 1/47-48
+ip interface "vlan50" address 192.168.50.1 mask 255.255.255.224 vlan 50
+
+policy network group NET_VIS 192.168.50.0 mask 255.255.255.224
+policy network group NET_INT 192.168.10.0 mask 255.255.255.248 192.168.20.0 mask 255.255.255.224 192.168.30.0 mask 255.255.255.224 192.168.40.0 mask 255.255.255.224
+policy condition C_VIS_TO_INT source network group NET_VIS destination network group NET_INT
+policy rule R_VIS_ISOL precedence 600 condition C_VIS_TO_INT action A_DENY
+qos apply
+
+Il faut aussi, côté Windows, un scope 192.168.50.0/27 (plage .10 à .30, routeur 192.168.50.1). Pour les visiteurs, mets en option 006 un DNS public plutôt que 192.168.10.3, pour ne pas leur donner le nom de ton domaine. Ton plan n'a aucun routeur vers Internet : l'accès Internet ne pourra être que simulé.
+
+6. Journalisation et supervision
+swlog output socket ipaddr 192.168.10.2      (à vérifier)
+swlog console level info
+
+Le Linux doit alors écouter en syslog (UDP 514) pour recevoir ces messages. C'est une bonne preuve pour la partie « journaliser les événements » du sujet. Pour le NTP : ntp server 192.168.10.3 puis ntp client enable.
+
+Pour sortir la gestion du VLAN 1, le plus simple est d'administrer le switch par 192.168.10.1 (VLAN serveurs) et de laisser mgmt de côté. Évite de la supprimer tant que tu n'as pas validé l'accès par SSH.
+
+7. Pistes avancées, facultatives
+
+Trunk (seulement si un autre switch ou un hôte multi-VLAN est branché sur 1/49) :
+
+vlan 10 802.1q 1/49
+vlan 20 802.1q 1/49
+vlan 30 802.1q 1/49
+vlan 40 802.1q 1/49
+
+802.1X : il s'appuie sur un serveur RADIUS (le rôle NPS sur ton Windows, relié à l'AD). Les commandes se composent d'une déclaration du serveur RADIUS, d'une authentification 802.1X, puis d'une activation port par port. Je te les détaille si tu décides de t'y lancer, car c'est la piste la plus longue à mettre en place.
+
+Rappel de prudence
+Garde la console série ouverte pendant les tests.
+Sauvegarde après chaque bloc avec copy running certified.
+Teste chaque règle de filtrage avec un PC par VLAN avant la suivante.
+Les ACL et le snooping sont les deux blocs qui peuvent couper un PC légitime.
+
+Dis-moi lesquels tu retiens, et je les ajoute à ton config_switch.txt dans le bon ordre.
+
+
+
+"Utilisateur":
+erreur
+
+
+
+"Assistant":
+Mon erreur : c'est la syntaxe d'une autre version d'AOS
+
+admin-state est la syntaxe d'AOS 8. Sur ton OmniSwitch 6450 (AOS 6.x), la commande s'écrit avec admin down. Les tentatives que tu as faites avec status ne sont pas valides non plus.
+
+La bonne commande
+interfaces 1/47-50 admin down
+
+Si la plage est refusée, fais-le port par port :
+
+interfaces 1/47 admin down
+interfaces 1/48 admin down
+interfaces 1/49 admin down
+interfaces 1/50 admin down
+
+Pour les réactiver plus tard, remplace down par up.
+
+Vérifier
+show interfaces 1/47-50 status
+
+La colonne d'état administratif doit afficher DIS (disabled) pour ces quatre ports.
+
+Les autres commandes de ce bloc risquent de poser le même problème
+
+Je les ai écrites de mémoire pour AOS 6, et certaines sont peut-être de la syntaxe AOS 8. Pour chacune, teste avec ? avant de l'appliquer :
+
+port-security ?
+bpdu-shutdown ?
+loopback-detection ?
+interfaces 1/5 ?
+
+Le point d'interrogation affiche les mots-clés acceptés à cet endroit de la commande. Quand tu trouves la bonne forme, envoie-moi la ligne et je corrige ton script.
+
+Sauvegarde
+
+Après chaque commande acceptée, copy running certified quand tu es satisfait du résultat.
+
+Dis-moi ce que donne show interfaces 1/47-50 status, ou ce que renvoient les ?, et on continue avec les commandes de port-security.
+
+Ce qui s'est passé sur chaque ligne
+
+La cause principale vient de moi : j'avais annoté certaines commandes avec (à vérifier), et ces annotations ont été collées dans le terminal. Le terminal ne gère pas les accents, d'où le texte déformé (C vC)rifier. Colle toujours les commandes sans ce qui suit la commande.
+
+Ligne	Résultat	Explication
+bpdu-shutdown ...	Refusée	Cette commande n'existe pas sous ce nom dans ta version d'AOS
+loopback-detection enable	Acceptée (aucune erreur)	Activation globale réussie
+loopback-detection port 1/5-46 enable  (à vérifier)	Refusée à cause de l'annotation	La commande elle-même semblait valide jusqu'au texte parasite
+interfaces 1/5-46 flood broadcast rate 50  (à vérifier...)	Résultat non visible	L'annotation a pu la faire échouer aussi
+À retaper, sans annotation
+loopback-detection port 1/5-46 enable
+interfaces 1/5-46 flood broadcast rate 50
+
+Si la plage de ports est refusée, essaie port par port (1/5, puis 1/6, etc.), ou avec ? pour voir ce qui est accepté.
+
+Vérifier ce qui est appliqué
+show configuration snapshot
+
+Cherche les lignes loopback-detection et interfaces ... flood dans la sortie. Ce qui y figure est ce qui a réellement été pris en compte. Contrôle aussi que les ports 1/47 à 1/50 sont bien coupés (admin down de ma réponse précédente).
+
+Trouver la bonne syntaxe quand une commande est refusée
+
+Tape la commande en t'arrêtant avant le mot refusé, puis ? :
+
+loopback-detection ?
+loopback-detection port ?
+interfaces 1/5 flood ?
+interfaces 1/5 flood broadcast ?
+
+Le switch liste les mots acceptés. Envoie-moi cette liste si tu bloques, je te donne la ligne exacte.
+
+Pour le BPDU
+
+Je ne connais pas le nom exact de cette fonction sur ta version, donc je ne veux pas t'en inventer un. Cherche-la avec :
+
+bridge ?
+
+et regarde si un mot contient bpdu. Si tu n'en trouves pas, tu peux l'ignorer : ton switch tourne déjà en spanning tree (bridge mode 1x1), qui protège déjà des boucles. Ce n'est pas une exigence du sujet, et tu peux le mentionner dans le rapport comme une piste non retenue.
+
+Pour la suite
+
+Mes commandes de ce bloc étaient écrites de mémoire, et celles marquées « à vérifier » sont les plus incertaines. Pour le port-security, procède de la même façon : port-security ? avant d'appliquer quoi que ce soit.
+
+Sauvegarde seulement quand tout est correct : copy running certified. Dis-moi ce que donne show configuration snapshot pour ces lignes, ou le résultat des ?.
+
+Même cause que précédemment
+
+Le switch refuse ipaddr, donc ta version d'AOS 6 attend l'adresse directement après socket. Colle aussi la commande sans le (à vérifier), sinon l'annotation s'ajoute à la ligne.
+
+La commande à essayer
+swlog output socket 192.168.10.2
+
+Si elle est refusée, regarde ce que ta version accepte :
+
+swlog output ?
+swlog output socket ?
+
+Envoie-moi la liste affichée, je te donne la ligne exacte.
+
+Vérifier ce qui est pris en compte
+show log ?
+show swlog
+
+show swlog indique le niveau de journalisation et la destination configurée. Les sorties console et socket y apparaissent. Ta ligne swlog console level info a bien été acceptée.
+
+Pour que ça serve à quelque chose
+Le serveur Linux doit être joignable : son ping échouait encore, donc les messages n'arriveront pas tant que la liaison n'est pas réparée.
+Le Linux doit écouter en syslog (UDP 514), par exemple avec rsyslog configuré pour recevoir des messages distants.
+Tu peux repousser cette étape : elle est facultative. Une journalisation locale (show log swlog) suffit pour le moment, et on la reliera au Linux quand les deux serveurs communiqueront.
+Un point à contrôler
+
+Je vois un qos apply au-dessus de ta commande. Si tu as collé le bloc des ACL, vérifie qu'elles sont bien actives et qu'elles ne bloquent pas un flux légitime :
+
+show policy rule
+show active policy rule
+
+Si un PC perd l'accès à un service, qos revert annule les changements qui ne sont pas encore appliqués, et no policy rule NOM supprime une règle précise suivie d'un nouveau qos apply.
+
+Dis-moi ce que renvoie swlog output socket ?.
+
+Ça a fonctionné
+
+Le message Switch Logging device '192.168.10.2' enabled for output confirme que le switch envoie désormais ses journaux vers 192.168.10.2, le serveur Linux. C'est la bonne syntaxe pour ta version : swlog output socket <adresse>.
+
+Ce que ça ne confirme pas encore
+
+Le switch envoie les messages, mais rien ne prouve que le Linux les reçoit. Il faut deux conditions :
+
+Le Linux est joignable. Le ping vers 192.168.10.2 n'a jamais été validé, donc les messages ne parviendront pas tant que la liaison n'est pas réparée.
+Le Linux écoute en syslog (UDP 514), avec rsyslog configuré pour accepter les messages distants. On le règlera avec la partie Linux.
+
+Pour le test, une fois les deux conditions réunies, tape une commande qui génère un message, par exemple swlog console level info, et regarde si le journal du Linux (/var/log/messages ou /var/log/syslog) reçoit une ligne contenant SW-Projet.
+
+Un détail : l'heure du switch est décalée
+
+Le message est horodaté 08:01:55, alors qu'il est 09:02 chez toi. Le switch est donc réglé en UTC, une heure de retard. Des journaux avec une mauvaise heure compliquent toute analyse après incident.
+
+Vérifie les options de fuseau avec :
+
+system timezone ?
+
+et choisis celle qui correspond à la Belgique (CET, UTC+1 en hiver). Ton snapshot indique system daylight savings time disable, ce qui est cohérent en décembre, mais pense à l'heure d'été au printemps. Tu peux aussi laisser le NTP régler l'heure, avec ntp server 192.168.10.3 puis ntp client enable, à condition que le service Windows Time tourne sur le serveur Windows.
+
+Sauvegarder
+copy running certified
+
+Contrôle ensuite avec :
+
+show swlog
+show configuration status
+
+show swlog doit lister la destination 192.168.10.2, et show configuration status doit indiquer que le running et le certified sont identiques.
+
+À retenir pour la suite
+
+Cette ligne est la première de ton bloc « supervision » qui passe sans erreur. Quand tu enchaînes les autres commandes, colle-les sans les annotations entre parenthèses. Dis-moi ce que donne show swlog, ou si tu veux traiter ensuite le port-security (avec port-security ? d'abord).
+
+Prends CET
+
+Ta liste contient CET (Central European Time, UTC+1), qui correspond à la Belgique en hiver. La commande est :
+
+system timezone CET
+
+Ta première tentative systeme timezone avait une faute de frappe (systeme au lieu de system). Le ? que tu as tapé ensuite a montré les choix valides.
+
+Vérifier
+show timezone
+system time
+
+Si show timezone est refusée, essaie show system. L'heure affichée doit être 09:xx, soit une heure de plus que dans ton message de journal (08:01:55). Son horloge interne était donc déjà juste (en UTC), seul le fuseau manquait. Aucun besoin de la régler à la main.
+
+Heure d'été
+
+Ton snapshot contient system daylight savings time disable, ce qui est correct en décembre. Au passage à l'heure d'été (fin mars), l'heure du switch aurait une heure de retard. Tu as deux options :
+
+Activer le changement automatique : system daylight savings time enable. La commande est acceptée sur beaucoup de versions, mais certaines demandent de préciser les dates de bascule. Tape system daylight savings time ? pour voir ce que ta version attend.
+Laisser le NTP et garder le fuseau fixe, en changeant à la main au printemps.
+
+Pour le projet, system timezone CET suffit. Mentionne la limite dans le rapport.
+
+Sauvegarder
+copy running certified
+
+Vérifie ensuite avec show configuration status que le running et le certified sont identiques.
+
+Pour le NTP
+
+Si tu veux aligner le switch sur le serveur Windows :
+
+ntp server 192.168.10.3
+ntp client enable
+
+Vérifie que le service Windows Time tourne sur le serveur. Contrôle l'état avec show ntp status. Si la commande est refusée, tape ntp ? et donne-moi la liste.
+
+Dis-moi ce que donne show timezone.
+
+Mon erreur : cette commande est de l'AOS 8
+
+copy running certified n'existe pas sur ton OmniSwitch 6450 (AOS 6). C'est la même cause que pour admin-state, et j'ai eu tort de te la donner. Le switch tourne en mode certified, donc write memory est aussi refusé, comme tu l'as vu plus tôt.
+
+Ce qu'il faut faire sur AOS 6
+
+En mode certified, la config en cours n'est écrite nulle part tant que tu ne la sauvegardes pas toi-même. La méthode passe par un fichier :
+
+configuration snapshot all boot.cfg
+copy working certified
+
+La première commande écrit la config actuelle dans le fichier boot.cfg. La seconde copie le répertoire working vers certified. Cet ordre est sûr : sans la première, copy working certified écraserait ta config certifiée avec une version ancienne.
+
+Si la première commande est refusée, tape configuration snapshot ? et envoie-moi la liste. Je ne suis pas certain que le fichier doive s'écrire dans le répertoire working. Vérifie avec show running-directory et ls pour voir où se trouve boot.cfg.
+
+Vérifier
+show running-directory
+show configuration status
+
+show configuration status doit indiquer que le running et le certified sont identiques. Ouvre aussi boot.cfg avec more boot.cfg : tu dois y retrouver system timezone CET et swlog output socket 192.168.10.2.
+
+Si tu préfères sortir du mode certified
+
+Une fois la sauvegarde faite avec la méthode ci-dessus, tu peux redémarrer sur le répertoire working :
+
+reload working no rollback-timeout
+
+Ensuite, write memory fonctionne normalement. Ne lance ce reload qu'après avoir sauvegardé, sinon le redémarrage perd tes modifications. Il coupe le réseau quelques minutes.
+
+Mon conseil
+
+Garde ta méthode actuelle et sauvegarde avec les deux commandes ci-dessus après chaque bloc de modifications. Si tu veux, je corrige les copy running certified de ton config_switch.txt pour que le fichier soit cohérent.
+
+Tu es bien sur le répertoire working
+
+Ton show running-directory corrige ce que je t'avais dit :
+
+Ligne	Valeur	Signification
+Running configuration	WORKING	Le switch tourne sur le répertoire working, pas sur certified
+Certify/Restore Status	CERTIFIED	Le répertoire certified existe et a été certifié par le passé
+Running Configuration (synchronisation)	NOT SYNCHRONIZED	Ta config en cours contient des modifications non enregistrées
+show configuration status	different	Idem : ce qui tourne n'est pas encore sauvegardé
+
+Le refus de write memory de la veille correspondait à un autre état du switch. Aujourd'hui, avec WORKING, la procédure normale s'applique et write memory doit passer. Ma méthode avec configuration snapshot all boot.cfg n'est donc pas nécessaire.
+
+Sauvegarder
+write memory
+copy working certified
+write memory enregistre la config en cours dans le répertoire working.
+copy working certified copie ensuite le working vers certified, qui est celui sur lequel le switch démarre en cas de reset.
+
+L'ordre compte : sans write memory d'abord, copy working certified copierait une version ancienne.
+
+Si write memory est de nouveau refusé avec le message sur le mode certified, arrête-toi là et envoie-moi l'erreur. On passera alors par la méthode du fichier boot.cfg.
+
+Vérifier
+show running-directory
+show configuration status
+
+Après write memory, Certify/Restore Status peut passer à CERTIFY NEEDED : c'est normal, il indique que working et certified diffèrent encore. Après copy working certified, tu dois obtenir :
+
+Running Configuration : SYNCHRONIZED
+Running configuration and saved configuration are identical
+Certify/Restore Status : CERTIFIED
+Ce qui sera enregistré
+
+Tout ce qui a été accepté depuis hier, dont system timezone CET, swlog output socket 192.168.10.2 et le qos apply s'il a abouti. Pour t'assurer que ça correspond à ce que tu veux garder, regarde la config avant de sauvegarder :
+
+show configuration snapshot
+
+Si une commande appliquée par erreur s'y trouve (une ACL que tu ne veux pas, par exemple), supprime-la avant de sauvegarder.
+
+Mon config_switch.txt contient aussi des copy running certified qui ne fonctionnent pas sur ta version. Je peux le corriger en write memory puis copy working certified, et y ajouter les commandes qui ont réellement passé sur ton switch, si tu veux.
+
+-> show running-directory CONFIGURATION STATUS Running CMM : PRIMARY, CMM Mode : MONO CMM, Current CMM Slot : 1, Running configuration : WORKING, Certify/Restore Status : CERTIFIED SYNCHRONIZATION STATUS Running Configuration : NOT SYNC
+Collé · 244 lignes
+
+voici la config:
+
+rend la plus lisible pour pouvoir l'utilise en script
+
+Fichier config_switch_v2.txt
+
+Le script reprend ton snapshot, rangé en sections (VLAN, ports, IP, DHCP, services, ports, ACL, supervision, sauvegarde). Les commentaires n'ont pas d'accents, car ton terminal les déforme. Les copy running certified sont remplacés par write memory puis copy working certified, qui ont bien fonctionné chez toi : le switch est maintenant synchronisé.
+
+Trois problèmes repérés dans ton snapshot
+
+1. Les ACL bloquent probablement le site web. R_DENY_LINUX refuse tout trafic vers le Linux, mais la règle qui autorise le web (R_WEB_LINUX) n'existe pas : seule sa condition a été créée. Les postes ne pourront donc pas ouvrir le site. Ce blocage peut aussi toucher le Windows, car les règles s'appliquent également au trafic du même VLAN. Il manque aussi l'isolation de Préparation (C_PRE_TO_OTH et R_ISOL_PRE) et la règle du ping. Les corrections sont en fin de fichier, section 12, en commentaires : retire le ! pour les activer, puis sauvegarde.
+
+2. Le Telnet est de nouveau actif. Ton snapshot affiche ip service telnet, alors qu'il était coupé hier. J'ai mis no ip service telnet dans le script. Vérifie avec show ip service si besoin.
+
+3. Le port 1/49 est tagué dans les 4 VLAN. C'est un reste du bloc « trunk » que j'avais présenté comme optionnel. Sans conséquence tant que le port est coupé, mais retire-le de ton rapport si tu ne l'utilises pas.
+
+Deux points à connaître
+banner.txt : la ligne session banner cli /flash/working/banner.txt ne fonctionne que si le fichier existe.
+Ce qui n'y est pas : le mot de passe admin, la politique de mots de passe et le verrouillage de compte n'apparaissent pas dans le snapshot. Ils ne sont donc pas dans le script. Vérifie avec show user s'ils sont pris en compte.
+
+
+
