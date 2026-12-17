@@ -183,3 +183,21 @@
 **Maxime :** « la nouvelle version du diagramme ne fonctionne pas dans l'aperçu. pourquoi ? »
 
 **Assistant IA :** J’ai vérifié le fichier avec PlantUML 1.2023.12 : la syntaxe est valide et un SVG a bien été généré. J’ai également constaté que l’environnement dispose de Java 8, alors que la dernière version de PlantUML téléchargée exige Java 11; si l’aperçu utilise cette version récente, l’incompatibilité Java peut expliquer l’échec. Le rendu de test et le JAR temporaire ont été supprimés.
+
+## 2026-12-17 09:05 (UTC+01:00)
+
+**Maxime :** « Pour améliorer la simplicité du code et d'utilisation, je pense qu'il serait préférable que l'utilisateur ait la possibilité de modifier le statut sur base de la 1ère réponse qu'il reçoit. Cette 1ère réponse indiquerait toutes les informations de la réservation, y compris le statut actuel, et aurait un menu déroulant pour choisir un nouveau statut parmis une liste pré-définie. Ainsi, le formulaire sélectionné devrait être éligible à la modification quoi qu'il arrive. »
+
+**Assistant IA :** J’ai adapté `docs/uml/diagramme_sequence_accueil.puml` pour que la première réponse affiche toutes les réservations, leur statut actuel et un menu de statuts prédéfinis pour chacune. Le changement de statut ne dépend plus du statut actuel. `git diff --check` n’a signalé aucun problème; PlantUML n’était pas installé pour vérifier le rendu.
+
+## 2026-12-17 09:21 (UTC+01:00)
+
+**Maxime :** « Je n'ai pas besoin d'afficher la liste complète des réservations à la fin, mais il pourrait être pertinent au début de ne finalement pas afficher uniquement les réservations correspondant à un statut précis, mais afficher en haut de la liste celles ayant le statut "en attente" et ordonner la suite en fonction de la date et en rejetant celles ayant une date inférieure à la date actuelle. »
+
+**Assistant IA :** J’ai modifié le diagramme pour afficher au départ les réservations à venir, quel que soit leur statut, en plaçant celles « en attente » en premier puis en triant par date croissante. Les réservations antérieures à la date actuelle sont exclues. Après une soumission, le diagramme ne prévoit plus de réafficher la liste complète, seulement l’erreur ou le résultat de la réservation concernée. `git diff --check` est passé.
+
+## 2026-12-17 09:32 (UTC+01:00)
+
+**Maxime :** « mets à jour le journal des demandes que je t'ai faites, et continue à le compléter à l'avenir »
+
+**Assistant IA :** J’ai ajouté au journal les deux demandes du 17 décembre concernant la consultation et la modification des statuts de réservation, ainsi que les réponses correspondantes. Je continuerai à ajouter les prochains échanges à la suite de ce fichier.
