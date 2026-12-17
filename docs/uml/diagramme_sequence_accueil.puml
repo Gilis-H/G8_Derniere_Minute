@@ -14,7 +14,7 @@ U -> N : ouvre la page d'accueil
 N -> C : GET /accueil
 C -> S : obtenirReservationsAffichables()
 S -> M : trouverReservationsAffichables()
-M -> BD : SELECT les réservations avec dateSeance >= dateActuelle\nORDER BY statut = 'en_attente' DESC, dateSeance ASC
+M -> BD : SELECT les réservations avec date_jeu >= CURDATE()\nORDER BY statut = 'en_attente' DESC, date_jeu ASC
 BD --> M : réservations à venir triées
 M --> S : liste d'objets Reservation
 S --> C : réservations à afficher
@@ -54,7 +54,7 @@ else données valides
         S -> R : définirStatut(nouveauStatut)
         R --> S : statut modifié
         S -> M : enregistrerStatut(reservation)
-        M -> BD : UPDATE Reservations SET statut = nouveauStatut\nWHERE id_reservation = id
+        M -> BD : UPDATE Reservation SET id_statut = statut demandé\nWHERE id_reservation = id
         BD --> M : statut enregistré ou échec
 
         alt enregistrement échoué
@@ -73,10 +73,12 @@ else données valides
 end
 
 note right of M
-  La consultation exclut les réservations dont la date
-  est antérieure à la date actuelle.
+  La consultation inclut aujourd'hui et exclut les réservations
+  dont date_jeu est antérieure à CURDATE().
   Elle priorise les réservations « en attente », puis
   trie par date de séance croissante.
+  Le nom de statut « annulee » est celui enregistré
+  dans la table Statut.
 end note
 
 note over C, R

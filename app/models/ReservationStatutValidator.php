@@ -7,7 +7,7 @@ class ReservationStatutValidator
         'refusee',
         'en_attente',
         'terminee',
-        'annule'
+        'annulee'
     );
 
     /**

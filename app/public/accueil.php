@@ -1,9 +1,24 @@
 <?php
 
+session_start();
+if (!isset($_SESSION['jeton_csrf_accueil'])) {
+    $_SESSION['jeton_csrf_accueil'] = bin2hex(random_bytes(32));
+}
+
+require_once __DIR__ . '/../config/_connection_bd.php';
+require_once __DIR__ . '/../models/ReservationModele.php';
+require_once __DIR__ . '/../services/reservation_service.php';
 require_once __DIR__ . '/../controllers/AccueilController.php';
 
 $methode = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';
-$etat = (new AccueilController())->traiter($methode, $_GET, $_POST);
+$reservationModele = new ReservationModele($bd);
+$reservationService = new ReservationService($reservationModele);
+$etat = (new AccueilController($reservationService))->traiter(
+    $methode,
+    $_GET,
+    $_POST,
+    $_SESSION['jeton_csrf_accueil']
+);
 
 $titre = 'Accueil - réservations';
 $reservations = $etat['reservations'];
@@ -13,6 +28,7 @@ $reservation_modifiee = $etat['reservation_modifiee'];
 $message = $etat['message'];
 $afficher_liste = $etat['afficher_liste'];
 $afficher_resultat = $etat['afficher_resultat'];
+$jeton_csrf = $_SESSION['jeton_csrf_accueil'];
 
 ob_start();
 require __DIR__ . '/../views/VueAccueil.php';

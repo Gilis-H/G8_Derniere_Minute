@@ -51,7 +51,10 @@ class ReservationModele
             'SELECT TIME_FORMAT(c.heure_debut, \'%H:%i\')
              FROM Reservation r
              INNER JOIN Creneau c ON c.id_creneau = r.id_creneau
-             WHERE r.id_scenario = :id_scenario AND r.date_jeu = :date_jeu'
+             INNER JOIN Statut st ON st.id_statut = r.id_statut
+             WHERE r.id_scenario = :id_scenario
+               AND r.date_jeu = :date_jeu
+               AND st.nom = \'validee\''
         );
         $requete->execute(array(
             'id_scenario' => $idScenario,
@@ -143,6 +146,128 @@ class ReservationModele
         }
     }
 
+    /**
+     * Renvoie les réservations à venir, avec les demandes en attente en premier.
+     */
+    public function trouverReservationsAffichables()
+    {
+        $requete = $this->connexion->query(
+            'SELECT
+                r.id_reservation,
+                cl.prenom,
+                cl.nom,
+                cl.email,
+                r.date_jeu,
+                TIME_FORMAT(cr.heure_debut, \'%H:%i\') AS heure_debut,
+                sc.nom AS scenario,
+                st.nom AS statut,
+                eq.nom_equipe,
+                r.nb_participants
+             FROM Reservation r
+             INNER JOIN Client cl ON cl.id_client = r.id_client
+             INNER JOIN Equipe eq ON eq.id_equipe = r.id_equipe
+                 AND eq.id_client = r.id_client
+             INNER JOIN Creneau cr ON cr.id_creneau = r.id_creneau
+             INNER JOIN Scenario sc ON sc.id_scenario = r.id_scenario
+             INNER JOIN Statut st ON st.id_statut = r.id_statut
+             WHERE r.date_jeu >= CURDATE()
+             ORDER BY (st.nom = \'en_attente\') DESC, r.date_jeu ASC, cr.heure_debut ASC'
+        );
+
+        $reservations = array();
+        foreach ($requete->fetchAll(PDO::FETCH_ASSOC) as $ligne) {
+            $reservations[] = $this->hydraterReservation($ligne);
+        }
+
+        return $reservations;
+    }
+
+    /**
+     * Charge une réservation complète par son identifiant.
+     */
+    public function trouverParId($id)
+    {
+        $requete = $this->connexion->prepare(
+            'SELECT
+                r.id_reservation,
+                cl.prenom,
+                cl.nom,
+                cl.email,
+                r.date_jeu,
+                TIME_FORMAT(cr.heure_debut, \'%H:%i\') AS heure_debut,
+                sc.nom AS scenario,
+                st.nom AS statut,
+                eq.nom_equipe,
+                r.nb_participants
+             FROM Reservation r
+             INNER JOIN Client cl ON cl.id_client = r.id_client
+             INNER JOIN Equipe eq ON eq.id_equipe = r.id_equipe
+                 AND eq.id_client = r.id_client
+             INNER JOIN Creneau cr ON cr.id_creneau = r.id_creneau
+             INNER JOIN Scenario sc ON sc.id_scenario = r.id_scenario
+             INNER JOIN Statut st ON st.id_statut = r.id_statut
+             WHERE r.id_reservation = :id_reservation
+             LIMIT 1'
+        );
+        $requete->execute(array('id_reservation' => $id));
+        $ligne = $requete->fetch(PDO::FETCH_ASSOC);
+
+        return $ligne === false ? null : $this->hydraterReservation($ligne);
+    }
+
+    /**
+     * Met à jour le statut sans imposer de transition depuis le statut actuel.
+     */
+    public function enregistrerStatut($reservation)
+    {
+        if (!($reservation instanceof Reservation) || !is_int($reservation->getId()) || $reservation->getId() < 1) {
+            throw new InvalidArgumentException('Une réservation persistée avec un identifiant valide est requise.');
+        }
+
+        $requete = $this->connexion->prepare(
+            'UPDATE Reservation
+             SET id_statut = (
+                 SELECT id_statut FROM Statut WHERE nom = :nom_statut
+             )
+             WHERE id_reservation = :id_reservation'
+        );
+        $requete->execute(array(
+            'nom_statut' => $reservation->getStatut(),
+            'id_reservation' => $reservation->getId()
+        ));
+
+        if ($requete->rowCount() > 0) {
+            return true;
+        }
+
+        $requeteStatut = $this->connexion->prepare(
+            'SELECT st.nom
+             FROM Reservation r
+             INNER JOIN Statut st ON st.id_statut = r.id_statut
+             WHERE r.id_reservation = :id_reservation'
+        );
+        $requeteStatut->execute(array('id_reservation' => $reservation->getId()));
+        $statutEnregistre = $requeteStatut->fetchColumn();
+
+        return $statutEnregistre !== false && $statutEnregistre === $reservation->getStatut();
+    }
+
+    private function hydraterReservation($ligne)
+    {
+        return new Reservation(
+            $ligne['prenom'],
+            $ligne['nom'],
+            $ligne['email'],
+            $ligne['date_jeu'],
+            $ligne['heure_debut'],
+            $ligne['scenario'],
+            (int) $ligne['id_reservation'],
+            $ligne['statut'],
+            $ligne['nom_equipe'],
+            (int) $ligne['nb_participants']
+        );
+    }
+
     private function trouverIdScenario($scenario)
     {
         $requete = $this->connexion->prepare('SELECT id_scenario FROM Scenario WHERE nom = :nom LIMIT 1');
@@ -191,10 +316,12 @@ class ReservationModele
     private function creneauOccupe($date, $idScenario, $idCreneau)
     {
         $requete = $this->connexion->prepare(
-            'SELECT 1 FROM Reservation
-             WHERE date_jeu = :date_jeu
-               AND id_scenario = :id_scenario
-               AND id_creneau = :id_creneau
+            'SELECT 1 FROM Reservation r
+             INNER JOIN Statut st ON st.id_statut = r.id_statut
+             WHERE r.date_jeu = :date_jeu
+               AND r.id_scenario = :id_scenario
+               AND r.id_creneau = :id_creneau
+               AND st.nom = \'validee\'
              LIMIT 1'
         );
         $requete->execute(array(

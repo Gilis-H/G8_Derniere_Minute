@@ -22,7 +22,7 @@ class AccueilController
     /**
      * Charge les réservations pour GET ou traite uniquement la réservation POSTée.
      */
-    public function traiter($methode, $requete, $donnees)
+    public function traiter($methode, $requete, $donnees, $jetonCsrf = null)
     {
         $etat = array(
             'reservations' => array(),
@@ -36,6 +36,16 @@ class AccueilController
 
         if ($methode === 'POST') {
             $etat['afficher_resultat'] = true;
+            if (
+                !is_string($jetonCsrf)
+                || !isset($donnees['jeton_csrf'])
+                || !is_string($donnees['jeton_csrf'])
+                || !hash_equals($jetonCsrf, $donnees['jeton_csrf'])
+            ) {
+                $etat['erreurs']['securite'] = 'Le formulaire a expiré. Veuillez le soumettre à nouveau.';
+                return $etat;
+            }
+
             if (!isset($donnees['etape']) || $donnees['etape'] !== 'modifier_statut') {
                 $etat['erreurs']['requete'] = 'La demande de modification n’est pas valide.';
                 return $etat;
@@ -63,6 +73,10 @@ class AccueilController
             } catch (ReservationStatutEnregistrementException $exception) {
                 $etat['erreurs']['modification'] = 'Le statut n’a pas pu être enregistré.';
                 return $etat;
+            } catch (PDOException $exception) {
+                error_log($exception->getMessage());
+                $etat['erreurs']['modification'] = 'Une erreur de base de données a empêché la modification du statut.';
+                return $etat;
             }
 
             if ($reservation === null) {
@@ -86,7 +100,13 @@ class AccueilController
             return $etat;
         }
 
-        $etat['reservations'] = $this->reservationService->obtenirReservationsAffichables();
+        try {
+            $etat['reservations'] = $this->reservationService->obtenirReservationsAffichables();
+        } catch (PDOException $exception) {
+            error_log($exception->getMessage());
+            $etat['message'] = 'Les réservations ne peuvent pas être chargées pour le moment.';
+            return $etat;
+        }
         $etat['afficher_liste'] = true;
         return $etat;
     }

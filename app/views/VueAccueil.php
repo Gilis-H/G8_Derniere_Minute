@@ -4,7 +4,7 @@ $libellesStatuts = array(
     'refusee' => 'Refusée',
     'en_attente' => 'En attente',
     'terminee' => 'Terminée',
-    'annule' => 'Annulée'
+    'annulee' => 'Annulée'
 );
 ?>
 <?php if ($afficher_resultat): ?>
@@ -39,6 +39,8 @@ $libellesStatuts = array(
                 <th scope="col">Date</th>
                 <th scope="col">Créneau</th>
                 <th scope="col">Scénario</th>
+                <th scope="col">Équipe</th>
+                <th scope="col">Participants</th>
                 <th scope="col">Statut actuel</th>
                 <th scope="col">Modifier le statut</th>
             </tr>
@@ -53,10 +55,13 @@ $libellesStatuts = array(
                     <td><?= htmlspecialchars($reservation->getDate(), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($reservation->getCreneau(), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($reservation->getScenario(), ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars($reservation->getNomEquipe(), ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars((string) $reservation->getNombreParticipants(), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($libellesStatuts[$reservation->getStatut()], ENT_QUOTES, 'UTF-8') ?></td>
                     <td>
                         <form action="accueil.php" method="post">
                             <input type="hidden" name="etape" value="modifier_statut">
+                            <input type="hidden" name="jeton_csrf" value="<?= htmlspecialchars($jeton_csrf, ENT_QUOTES, 'UTF-8') ?>">
                             <input type="hidden" name="id" value="<?= htmlspecialchars((string) $reservation->getId(), ENT_QUOTES, 'UTF-8') ?>">
                             <label for="statut-<?= htmlspecialchars((string) $reservation->getId(), ENT_QUOTES, 'UTF-8') ?>">
                                 Nouveau statut

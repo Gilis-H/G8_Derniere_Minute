@@ -29,8 +29,8 @@ alt date ou scénario invalide
 else date valide
     C -> S : obtenirCreneauxDisponibles(date, scénario)
     S -> REP : trouverCreneauxOccupes(date, scénario)
-    REP -> BD : SELECT créneaux réservés pour cette date et ce scénario
-    BD --> REP : créneaux occupés
+    REP -> BD : SELECT créneaux ayant le statut « validee »\npour cette date et ce scénario
+    BD --> REP : créneaux confirmés occupés
     REP --> S : créneaux occupés
     S -> S : retirer les créneaux occupés des horaires proposés
     S --> C : liste des créneaux disponibles
@@ -55,7 +55,7 @@ else données valides
     S -> R : créer(données validées, scénario,\néquipe et participants)
     R --> S : réservation
     S -> REP : enregistrerSiDisponible(réservation, mot de passe)
-    REP -> BD : verrouiller le créneau puis revérifier\n(date, créneau et scénario)
+    REP -> BD : verrouiller le créneau puis revérifier\n(date, créneau, scénario et statut « validee »)
     alt le créneau a été pris entre-temps
         REP --> S : créneau indisponible
         S --> C : créneau devenu indisponible
@@ -95,6 +95,8 @@ note right of FR
   de la page; aucun JavaScript n'est nécessaire.
   Le mot de passe n'est jamais conservé en clair;
   un nouveau compte est créé avec son hachage.
+  Seules les réservations au statut « validee » rendent
+  un créneau indisponible; les autres statuts ne le bloquent pas.
 end note
 
 @enduml
