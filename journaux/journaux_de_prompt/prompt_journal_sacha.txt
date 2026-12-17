@@ -2394,4 +2394,67 @@ Dis-moi lesquelles tu veux retenir, et je te prépare le script correspondant da
 
 
 
-""
+"Utilisateur":
+comment configuré l'intranet et l'extranet sur l'ad ?
+
+
+
+"Assistant":
+Intranet et extranet côté AD
+
+L'AD ne « héberge » ni l'un ni l'autre : le site est sur le Linux. Côté AD, tu prépares trois choses : qui a le droit d'entrer (groupes), qui est qui (comptes) et sous quel nom on y accède (DNS).
+
+1. Les groupes d'accès
+
+Dans l'OU GL, crée deux groupes (scope Domain local, type Security) :
+
+Groupe	Membres
+GL_APP_INTRANET	GG_ACCUEIL, GG_ANIMATION, GG_PREPARATION
+GL_APP_EXTRANET	GG_EXTERNE
+
+Pour ajouter les membres : double-clic sur le groupe, onglet Members, Add, tape le nom du GG, Check Names, OK.
+
+GG_EXTERNE ne doit apparaître que dans GL_APP_EXTRANET, et aucun GG du personnel dans l'extranet. Ces deux groupes sont la base de ta justification dans le rapport.
+
+2. Les groupes de rôle (ce que chacun peut faire dans l'intranet)
+
+Le sujet demande que les rôles internes reposent sur les habilitations de l'AD. Reprends la matrice du client, avec les groupes de la procédure précédente (GL_CONFIRMATIONS_RW, GL_CONFIRMATIONS_R, GL_DOSSIERS_RW, GL_DOSSIERS_R, GL_SOLUTIONS_R, GL_MALLETTES_RW, GL_MALLETTES_SIGNALER). Ils sont à créer dans GL, puis à relier aux GG comme indiqué plus haut.
+
+3. Les comptes externes
+
+Dans l'OU EXTERNE, vérifie que tu as :
+
+les groupes GG_EXT_CLIENTA et GG_EXT_CLIENTB dans l'OU GG ;
+4 comptes de démonstration (ext.clienta1, ext.clienta2, ext.clientb1, ext.clientb2), chacun membre de GG_EXTERNE et du groupe de son client.
+
+L'application utilise le groupe du client pour savoir à quelle organisation appartient le représentant, et ne lui montre que ses séances.
+
+Pour empêcher ces comptes d'ouvrir une session sur les PC de l'entreprise, tu peux ajouter une GPO sur les OU des ordinateurs avec Deny log on locally pour GG_EXTERNE. C'est facultatif, mais ça se justifie bien à l'oral.
+
+4. Le compte de service
+
+Dans l'OU SERVICES, le compte svc_webapp (mot de passe qui n'expire pas, aucun groupe supplémentaire). C'est avec lui que l'application interroge l'AD. Il ne sert qu'à lire l'annuaire : l'application ne reçoit pas de droits d'administration.
+
+5. Les deux noms dans le DNS
+
+C'est ce qui donne deux adresses distinctes pour le même serveur Linux.
+
+Sur le serveur Windows : Server Manager, Tools, DNS.
+Déplie Forward Lookup Zones, puis clique sur derniere.minute.lan.
+Clic droit dans la zone, New Host (A or AAAA) : nom linux, IP 192.168.10.2, Add Host.
+Clic droit, New Alias (CNAME) : alias intranet, cible linux.derniere.minute.lan.
+Refais pour l'alias extranet, avec la même cible.
+
+Tu obtiens intranet.derniere.minute.lan et extranet.derniere.minute.lan, tous deux vers 192.168.10.2. Teste depuis un PC du domaine avec nslookup intranet.derniere.minute.lan, qui doit renvoyer 192.168.10.2.
+
+6. Comment l'application les utilise
+L'utilisateur ouvre intranet. ou extranet. et saisit son identifiant.
+L'application se connecte à l'AD avec svc_webapp, vérifie le mot de passe de l'utilisateur et lit ses groupes.
+L'intranet n'accepte que les membres du personnel, l'extranet que les externes. Le groupe du client limite les données visibles.
+
+Un point à transmettre à celui qui développe : dans l'attribut memberOf d'un utilisateur, on ne voit que ses groupes directs, donc ses GG, pas les GL qui les contiennent. L'application doit donc tester l'appartenance aux GG (par exemple GG_EXTERNE), ou demander à l'AD une recherche imbriquée.
+
+Ce qui reste pour que ça fonctionne de bout en bout
+Serveur Linux joignable : le ping Windows vers Linux n'a pas encore été validé.
+HTTPS et LDAPS : le sujet les exige. Il faut un certificat pour les deux noms (AD CS) et un certificat sur le contrôleur de domaine. On le fait en même temps que le site.
+Règle du switch : la règle qui autorise le web des postes vers le Linux manque encore (section 12 du fichier de config).

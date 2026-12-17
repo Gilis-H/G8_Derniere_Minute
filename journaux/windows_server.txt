@@ -81,3 +81,16 @@ Création des sauvegardes et mise en place des backups
 
 Plan de sauvegarde réel:
 Une sauvegarde par jour à 22h
+
+
+
+J-4:
+Correction dans le dns de l'intranet et extranet pointant vers un enregistrement linux(192.168.10.2) dans le DNS
+
+Créer les groupe:
+-> GL_APP_INTRANET	GG_ACCUEIL, GG_ANIMATION, GG_PREPARATION
+-> GL_APP_EXTRANET	GG_EXTERNE
+-> ajouter chacun des GG dans les GL respectif
+
+dans la FLZ créer un enregistrement linux pointant vers l'ip 192.168.10.2
+créer les 2 aliasses intranet et extranet pointant vers derniere.minute.lan sur linux
