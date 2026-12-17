@@ -1,0 +1,100 @@
+@startuml sequence_accueil_consultation
+actor "Utilisateur" as U
+boundary "Navigateur" as N
+boundary "VueAccueil" as V
+control "AccueilController" as C
+control "ReservationStatutValidator" as VAL
+control "ReservationService" as S
+entity "Reservation" as R
+control "ReservationModele" as M
+database "escape-game" as BD
+
+== Consultation des réservations ==
+U -> N : ouvre la page d'accueil
+N -> C : GET /accueil
+C -> S : obtenirReservationsAffichables()
+S -> M : trouverReservationsAffichables()
+M -> BD : SELECT les réservations avec date_jeu >= CURDATE()\nORDER BY statut = 'en_attente' DESC, date_jeu ASC
+BD --> M : réservations à venir triées
+M --> S : liste d'objets Reservation
+S --> C : réservations à afficher
+C -> V : afficherAccueil(reservations)
+V --> C : HTML avec les détails et le statut actuel\net un formulaire de modification pour chaque réservation
+C --> N : réponse HTML
+N --> U : affiche les réservations et leurs formulaires
+
+== Modification du statut d'une réservation ==
+U -> N : choisit un statut dans le menu déroulant d'une réservation
+N -> C : POST /reservations/statut (id, nouveauStatut)
+C -> VAL : validerIdentifiantEtStatut(id, nouveauStatut)
+VAL --> C : données valides ou erreurs
+
+alt identifiant ou statut invalide
+    C -> V : afficherRésultat(erreurs)
+    V --> C : HTML avec les erreurs, sans la liste complète
+    C --> N : réponse HTML
+    N --> U : affiche les erreurs
+else données valides
+    C -> S : modifierStatut(id, nouveauStatut)
+    S -> M : trouverParId(id)
+    M -> BD : SELECT réservation WHERE id_reservation = id
+    BD --> M : réservation trouvée ou absente
+
+    alt réservation absente
+        M --> S : aucun résultat
+        S --> C : réservation introuvable
+        C -> V : afficherRésultat(erreur)
+        V --> C : HTML avec l'erreur, sans la liste complète
+        C --> N : réponse HTML
+        N --> U : affiche l'erreur
+    else réservation trouvée
+        M -> R : construire l'entité à partir de la ligne
+        R --> M : objet Reservation
+        M --> S : objet Reservation
+        S -> R : définirStatut(nouveauStatut)
+        R --> S : statut modifié
+        S -> M : enregistrerStatut(reservation)
+        M -> BD : UPDATE Reservation SET id_statut = statut demandé\nWHERE id_reservation = id
+        BD --> M : statut enregistré ou échec
+
+        alt enregistrement échoué
+            M --> S : échec
+            S --> C : erreur de mise à jour
+        else enregistrement réussi
+            M --> S : confirmation
+            S --> C : confirmation et réservation mise à jour
+        end
+
+        C -> V : afficherRésultat(réservation?, résultat)
+        V --> C : HTML du résultat, sans la liste complète
+        C --> N : réponse HTML
+        N --> U : affiche le résultat de la modification
+    end
+end
+
+note right of M
+  La consultation inclut aujourd'hui et exclut les réservations
+  dont date_jeu est antérieure à CURDATE().
+  Elle priorise les réservations « en attente », puis
+  trie par date de séance croissante.
+  Le nom de statut « annulee » est celui enregistré
+  dans la table Statut.
+end note
+
+note over C, R
+  Le validateur vérifie que le nouveau statut appartient
+  à la liste prédéfinie des statuts autorisés.
+  Aucune transition ne dépend du statut actuel :
+  toute réservation peut recevoir un statut autorisé.
+end note
+
+note right of V
+  Chaque réservation affichée comporte ses informations,
+  son statut actuel et un menu déroulant prérempli avec
+  ce statut. Le formulaire permet de choisir tout statut
+  prédéfini, quel que soit le statut actuel. Après une
+  soumission, seule l'erreur ou la réservation concernée
+  et le résultat sont affichés, pas la liste complète.
+end note
+
+@enduml
