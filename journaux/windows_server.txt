@@ -97,4 +97,4 @@ créer les 2 aliasses intranet et extranet pointant vers derniere.minute.lan sur
 
 Mot de passe HTTP\intranet.derniere.minute.lan: 1motDEpasseLONG
 
-tentative de connection avec le serveur linux par rapport a l'intranet
+tentative de connection avec le serveur linux par rapport au sso
