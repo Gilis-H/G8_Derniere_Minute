@@ -19,7 +19,9 @@ $etat = (new ReservationController($reservationService))->traiter(
     $_SESSION['jeton_csrf_reservation']
 );
 
-$titre = 'reservation';
+$titre = 'Réservation';
+$style = 'css/reservations.css';
+$lienAccueil = 'reservation.php';
 $prenom = $etat['prenom'];
 $nom = $etat['nom'];
 $email = $etat['email'];

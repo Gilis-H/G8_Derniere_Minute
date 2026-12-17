@@ -20,7 +20,9 @@ $etat = (new AccueilController($reservationService))->traiter(
     $_SESSION['jeton_csrf_accueil']
 );
 
-$titre = 'Accueil - réservations';
+$titre = 'Accueil — Réservations';
+$style = 'css/reservations.css';
+$lienAccueil = 'accueil.php';
 $reservations = $etat['reservations'];
 $statuts_autorises = $etat['statuts_autorises'];
 $erreurs = $etat['erreurs'];

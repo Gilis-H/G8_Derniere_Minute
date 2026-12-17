@@ -7,6 +7,8 @@ $libellesStatuts = array(
     'annulee' => 'Annulée'
 );
 ?>
+<p class="rubrique">Intranet / Accueil</p>
+<h2><?= $afficher_resultat ? 'Suivi de la réservation' : 'Réservations à venir' ?></h2>
 <?php if ($afficher_resultat): ?>
     <?php if ($message !== '' && $reservation_modifiee !== null): ?>
         <p role="status">
@@ -28,46 +30,47 @@ $libellesStatuts = array(
     <p role="status">Aucune réservation à venir à afficher.</p>
 
 <?php elseif ($afficher_liste): ?>
-    <table>
-        <caption>Réservations à venir</caption>
-        <thead>
-            <tr>
-                <th scope="col">Identifiant</th>
-                <th scope="col">Nom</th>
-                <th scope="col">Prénom</th>
-                <th scope="col">E-mail</th>
-                <th scope="col">Date</th>
-                <th scope="col">Créneau</th>
-                <th scope="col">Scénario</th>
-                <th scope="col">Équipe</th>
-                <th scope="col">Participants</th>
-                <th scope="col">Statut actuel</th>
-                <th scope="col">Modifier le statut</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php foreach ($reservations as $reservation): ?>
+    <div class="suivi">
+        <table aria-label="Réservations à venir">
+            <thead>
                 <tr>
-                    <td><?= htmlspecialchars((string) $reservation->getId(), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($reservation->getNom(), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($reservation->getPrenom(), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($reservation->getEmail(), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($reservation->getDate(), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($reservation->getCreneau(), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($reservation->getScenario(), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($reservation->getNomEquipe(), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars((string) $reservation->getNombreParticipants(), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($libellesStatuts[$reservation->getStatut()], ENT_QUOTES, 'UTF-8') ?></td>
+                    <th scope="col">Nº</th>
+                    <th scope="col">Séance</th>
+                    <th scope="col">Équipe et scénario</th>
+                    <th scope="col">Contact</th>
+                    <th scope="col">Participants</th>
+                    <th scope="col">Statut actuel</th>
+                    <th scope="col">Modifier le statut</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($reservations as $reservation): ?>
+                <?php $id = (int) $reservation->getId(); ?>
+                <tr>
+                    <th scope="row"><?= $id ?></th>
+                    <td>
+                        <strong><?= htmlspecialchars($reservation->getDate(), ENT_QUOTES, 'UTF-8') ?></strong>
+                        <small><?= htmlspecialchars($reservation->getCreneau(), ENT_QUOTES, 'UTF-8') ?></small>
+                    </td>
+                    <td>
+                        <strong><?= htmlspecialchars($reservation->getNomEquipe(), ENT_QUOTES, 'UTF-8') ?></strong>
+                        <small><?= htmlspecialchars($reservation->getScenario(), ENT_QUOTES, 'UTF-8') ?></small>
+                    </td>
+                    <td>
+                        <?= htmlspecialchars($reservation->getPrenom(), ENT_QUOTES, 'UTF-8') ?>
+                        <?= htmlspecialchars($reservation->getNom(), ENT_QUOTES, 'UTF-8') ?>
+                        <small><?= htmlspecialchars($reservation->getEmail(), ENT_QUOTES, 'UTF-8') ?></small>
+                    </td>
+                    <td><?= (int) $reservation->getNombreParticipants() ?></td>
+                    <td><span class="statut <?= htmlspecialchars($reservation->getStatut(), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($libellesStatuts[$reservation->getStatut()], ENT_QUOTES, 'UTF-8') ?></span></td>
                     <td>
                         <form action="accueil.php" method="post">
                             <input type="hidden" name="etape" value="modifier_statut">
                             <input type="hidden" name="jeton_csrf" value="<?= htmlspecialchars($jeton_csrf, ENT_QUOTES, 'UTF-8') ?>">
-                            <input type="hidden" name="id" value="<?= htmlspecialchars((string) $reservation->getId(), ENT_QUOTES, 'UTF-8') ?>">
-                            <label for="statut-<?= htmlspecialchars((string) $reservation->getId(), ENT_QUOTES, 'UTF-8') ?>">
-                                Nouveau statut
-                            </label>
+                            <input type="hidden" name="id" value="<?= $id ?>">
                             <select
-                                id="statut-<?= htmlspecialchars((string) $reservation->getId(), ENT_QUOTES, 'UTF-8') ?>"
+                                aria-label="Nouveau statut de la réservation nº <?= $id ?>"
+                                id="statut-<?= $id ?>"
                                 name="statut"
                                 required
                             >
@@ -83,6 +86,7 @@ $libellesStatuts = array(
                     </td>
                 </tr>
             <?php endforeach; ?>
-        </tbody>
-    </table>
+            </tbody>
+        </table>
+    </div>
 <?php endif; ?>
