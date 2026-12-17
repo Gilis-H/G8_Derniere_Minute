@@ -660,3 +660,812 @@ Par exemple, tu as créé `app/controllers/` avant d’écrire ton premier contr
 Le nom `.gitkeep` est une convention. Git le traite comme un fichier ordinaire. Dès que ton premier contrôleur est versionné, tu peux supprimer le `.gitkeep` du dossier.
 
 Dans ton projet, les sept fichiers `.gitkeep` sont vides et Git les indique encore comme non suivis (`??`). Ils seront partagés après ajout, commit et push.
+
+Honoré :
+Fais moi une analyse complète du mvc et procure moi un rapport sur le fonctionnement théorique et actuel de l'app
+
+
+
+sachant qu'il nous faut 4 pages :
+
+Les 4 pages prévues 
+
+1. Accueil : interface destinée au personnel d’accueil.
+2. Réservation : formulaire destiné aux clients.
+3. Préparation : le préparateur (technicien) contrôle le matériel et enregistre son état en base de données : conforme ou non conforme.
+4. Responsable d’équipe : consultation des scénarios, des fiches d’aide (« copions ») et des éléments de la mallette, avec un bouton de confirmation.
+
+Assistant IA (suivi) :
+Je vais examiner la branche active, suivre les parcours depuis les routes jusqu’à la base et comparer le fonctionnement réel aux quatre pages attendues. Je déposerai le rapport dans `docs/`.
+
+Honoré :
+je veux que tu me fournit un document complémentaires pour savoir ce qu'il à déjà été fait 
+
+Assistant IA (suivi) :
+Je vais fournir deux documents séparés. Le rapport expliquera le MVC et les quatre parcours. Le bilan distinguera ce qui fonctionne déjà, ce qui existe sur une autre branche et ce qui reste à développer.
+
+Les tests PHP confirment que le formulaire s’affiche, mais qu’une demande valide s’arrête avant l’accès aux créneaux. J’ai aussi reproduit un écart entre les formats `15:00` et `15:00:00` qui pourrait laisser apparaître un créneau occupé. Le rapport distinguera ces résultats des essais avec un modèle simulé.
+
+Le rapport est rédigé. J’ai relevé un point important pour l’intégration : la branche web contient le formulaire PHP, tandis que le schéma récent et le lien entre énigmes et accessoires sont sur d’autres révisions. Le bilan va préciser où retrouver chaque réalisation et comment la vérifier.
+
+Assistant IA :
+J’ai créé deux documents dans `docs/` sur la branche `web/optimisation_adaptation`.
+
+- [Bilan des réalisations](docs/bilan_mvc.md) — ce qui fonctionne déjà, les fichiers réutilisables, les résultats des tests et une grille de recette pour les quatre pages.
+- [Rapport d’analyse MVC](docs/rapport_mvc.md) — fonctionnement actuel et attendu, écarts entre les branches et ordre de développement recommandé.
+
+**Seule la page Réservation possède un point d’entrée PHP.** Le formulaire s’affiche, mais le service ne reçoit aucun modèle d’accès aux données. Le client ne peut donc ni consulter les disponibilités réelles ni enregistrer sa demande. L’accueil dispose d’un diagramme de séquence. Les trois interfaces internes restent à développer.
+
+Je recommande de commencer par une demande client qui apparaît chez l’agent d’accueil avec le statut `en_attente`. Ce premier test réunira le PHP et le schéma MariaDB récent.
+
+J’ai testé le PHP en ligne de commande, avec un modèle simulé pour les étapes avancées. Je n’ai pas testé le serveur déployé, MariaDB ou le SSO pendant cette analyse. Le code de l’application reste inchangé.
+
+Honoré :
+On avait parlé que l'interface du responsable d'équipe serait sur mobile/tablette
+
+mais bien que ça participe à l'intranet, on ne peut pas y accéder sans connexion au switch
+
+Assistant IA (suivi) :
+Je vais vérifier le plan d’adressage et la configuration de l’intranet pour voir comment une tablette pourrait y accéder et s’authentifier.
+
+Assistant IA :
+**La tablette doit pouvoir joindre le réseau interne, mais elle n’a pas besoin d’être branchée au switch.** Sur place, je recommande un point d’accès Wi-Fi relié au switch et associé au VLAN 30 « Animation ».
+
+`Tablette → Wi-Fi du personnel → switch (VLAN 30) → routage interne → intranet`
+
+Le plan d’adressage prévoit ce VLAN et le script Apache autorise son réseau `192.168.30.0/27`. Je n’ai trouvé aucun point d’accès Wi-Fi dans le plan. Sans Wi-Fi interne ni VPN, une tablette en 4G/5G seule ne pourra pas joindre l’intranet.
+
+**Le deuxième point à tester est le SSO.** Apache exige aussi une authentification Kerberos. Selon la tablette, il faudra configurer le terminal et son navigateur. Sur iPad, Apple propose une [extension SSO Kerberos](https://support.apple.com/fr-fr/guide/deployment/depe6a1cda64/1/web/1.0).
+
+Pour la démonstration, je commencerais par un portable Windows du domaine, raccordé au VLAN 30, avec le navigateur en mode tablette. Cela permet de tester l’interface et le SSO Windows. Il restera à valider le Wi-Fi et le SSO sur la vraie tablette.
+
+Honoré :
+on va partir la dessus pour la démo car trop complexe où sinon
+
+où se trouve la configuration avec le domaine de l'ad ?
+
+Assistant IA (suivi) :
+Je vais vérifier où le domaine AD est défini, sur quelle branche et comment le script SSO l’utilise.
+
+Assistant IA :
+La configuration du domaine AD pour le SSO se trouve sur la branche **`serveur_linux`**, dans **`docs/scripts/linux/config.sh`, ligne 6**. Ce fichier est absent de ta branche actuelle `web/optimisation_adaptation`.
+
+La version Git consultée contient encore `DOMAINE_AD=www.derniere.minute.lan`. D’après le domaine que tu m’as confirmé, la configuration attendue est la suivante.
+
+```bash
+DOMAINE_AD=derniere.minute.lan
+DNS_AD=192.168.10.3
+```
+
+Le script `05_sso.sh` utilise cette valeur pour Kerberos. L’adresse de l’intranet reste `intranet.derniere.minute.lan`.
+
+Pour consulter le fichier sans changer de branche, lance `git show origin/serveur_linux:docs/scripts/linux/config.sh`. Je n’ai pas vérifié la configuration déployée sur AlmaLinux.
+
+Honoré :
+car c'est derniere.minute.lan
+
+Assistant IA (suivi) :
+Je vais corriger `DOMAINE_AD` dans la configuration Linux et vérifier les références du guide SSO, sans changer ta branche web.
+
+Le script et le guide SSO indiquent maintenant `derniere.minute.lan`. Je vais préciser dans le rapport MVC que la correction est locale et que le serveur déployé reste à vérifier.
+
+Assistant IA :
+J’ai corrigé `DOMAINE_AD=derniere.minute.lan` dans `docs/scripts/linux/config.sh` et mis à jour `SSO.md`. L’adresse de l’intranet reste `intranet.derniere.minute.lan`.
+
+Les deux fichiers sont dans le dossier voisin `G8_Derniere_Minute_serveur_linux`, où la branche `serveur_linux` est ouverte. Ta branche web reste active dans le dossier principal. J’y ai actualisé le rapport MVC et ton journal.
+
+La correction est locale, sans commit, push ni déploiement sur AlmaLinux.
+
+Honoré :
+donc l'update de config.sh sera active une fois que j'aurai push
+
+Assistant IA (suivi) :
+Je vais vérifier comment `config.sh` est chargé et si le dépôt prévoit un déploiement automatique après un push.
+
+Assistant IA :
+**Non, le push seul ne rendra pas la correction active sur AlmaLinux.** Je n’ai trouvé aucun déploiement automatique dans le dépôt.
+
+1. Dans `G8_Derniere_Minute_serveur_linux`, fais le commit et le push sur `serveur_linux`. Un push de ta branche web ne publiera pas cette correction.
+2. Sur AlmaLinux, récupère le fichier corrigé par Git ou SCP.
+3. Depuis le dossier des scripts Linux, relance la configuration SSO avec la clé Kerberos du bon domaine.
+
+```bash
+sudo bash 05_sso.sh "$HOME/.dm-secrets/dm-http.keytab"
+```
+
+Le script relit `config.sh`, vérifie la clé et recharge Apache. C’est à ce moment-là que la correction prend effet si le script réussit.
+
+Honoré :
+par où commencer pour faire la page de préparation 
+
+Assistant IA (suivi) :
+Je vais vérifier le MVC et le schéma disponible sur ta branche pour te proposer une première étape que tu peux tester sans attendre les autres pages.
+
+Assistant IA :
+Je commencerais par **afficher le contenu d’une mallette de test**, puis enregistrer le contrôle de chaque accessoire. Tu peux ainsi développer la page sans attendre l’accueil ni le SSO.
+
+1. **Prépare les données.** Ta branche web contient l’ancien schéma. Utilise celui de `insert_db` dans une base de test. Crée une mallette associée à un préparateur et affecte-lui la lampe UV, le stylo et la boîte cadenassable. L’import seul ne les affecte à aucune mallette.
+2. **Affiche la liste en lecture seule.** Commence par `app/models/PreparationModele.php` avec une méthode `listerAccessoires($idMallette)`. Utilise un `LEFT JOIN` vers `Enigme` pour afficher aussi la boîte, qui n’a aucune énigme. Relie ensuite `public/preparation.php`, `PreparationController` et `VuePreparation.php` au gabarit existant.
+3. **Ajoute le formulaire.** Pour chaque ligne, affiche le nom, la quantité, l’énigme éventuelle et deux choix « Conforme » ou « Non conforme ». Au premier contrôle, ne présélectionne aucun choix.
+4. **Enregistre le contrôle.** Le service vérifie que le préparateur est affecté à la mallette et que les accessoires lui appartiennent. Le modèle met à jour `operationnel` dans une transaction.
+
+**Point à régler avant l’enregistrement** — `operationnel` vaut actuellement `FALSE` par défaut. Pour distinguer un objet jamais contrôlé d’un défaut constaté, je propose `NULL` pour « à contrôler », `1` pour « conforme » et `0` pour « non conforme ». Si tu dois conserver chaque contrôle par séance, prévois une table dédiée.
+
+Ton premier test est réussi si les trois objets apparaissent, si tu peux signaler le stylo non conforme et si son état reste visible après rechargement.
+
+Honoré :
+Sachant que je n'ai jamais fait de Mvc, tu va devoir me fournir pas mal d'explications
+
+Assistant IA (suivi) :
+Je vais te préparer un premier guide dans `docs/`, en partant du formulaire existant pour expliquer le rôle de chaque fichier et le trajet d’une requête.
+
+Le guide est prêt. J’ai testé l’exemple PHP avec deux accessoires, puis avec une liste vide. Les deux affichages donnent le résultat attendu.
+
+Assistant IA :
+On va avancer **une étape à la fois**. Pour chaque morceau de code, je t’expliquerai dans quel fichier il va, pourquoi il est là, ce qu’il reçoit et comment vérifier son résultat.
+
+J’ai créé le guide [Débuter en MVC avec la page Préparation](docs/debuter_mvc.md). Il part du formulaire de réservation de ton collègue et explique aussi les notions PHP comme `new`, `->`, `$_GET` et `foreach`.
+
+Imagine que tu ouvres la mallette nº 1.
+
+1. Le **contrôleur** reçoit la demande « Afficher la mallette 1 ».
+2. Le **modèle** retrouve ses accessoires, par exemple une lampe UV et deux boîtes.
+3. La **vue** transforme cette liste en HTML pour que le préparateur puisse la lire.
+
+**Premier exercice** — Dans la section 3 du guide, regarde comment `foreach` transforme deux lignes de données en deux lignes à l’écran. Ensuite, regarde ce qui se passe quand la liste est vide. J’ai testé les deux cas avec PHP, sans modifier l’application.
+
+La première notion à retenir est que la vue peut afficher la même liste, qu’elle provienne de données fictives ou de MariaDB. C’est ce qui nous permettra d’apprendre le rendu avant d’aborder SQL.
+
+Honoré :
+Avant de commencer, sans placer le dossier du projet dans htdocs, est-ce que je pourrais tester lle php?
+
+Assistant IA (suivi) :
+Je vais tester le serveur intégré de PHP depuis ton dépôt, sans déplacer le projet dans `htdocs`.
+
+Assistant IA :
+**Oui, tu peux garder le projet à son emplacement actuel.** PHP intègre un serveur de développement. Je l’ai testé sur ton PC et le formulaire de réservation s’est affiché correctement. J’ai ensuite arrêté le serveur de test.
+
+Dans VS Code, ouvre un terminal PowerShell à la racine du projet, là où tu vois `app` et `docs`, puis lance cette commande.
+
+```powershell
+C:\xampp\php\php.exe -S 127.0.0.1:8080 -t app/public
+```
+
+Ouvre [la page de réservation](http://127.0.0.1:8080/reservation.php) dans ton navigateur. L’option `-t app/public` indique à PHP où chercher les pages publiques. Quand on créera `app/public/preparation.php`, tu pourras ouvrir [la page de préparation](http://127.0.0.1:8080/preparation.php) de la même façon.
+
+Garde le terminal ouvert, enregistre tes modifications puis actualise le navigateur. Pour arrêter le serveur, appuie sur **Ctrl+C**.
+
+Tu peux laisser Apache et MariaDB arrêtés pour les premiers exercices avec des données fictives.
+
+Honoré :
+crée moi tout les fichiers utile à la page préparation selon le modèle mvc
+
+Assistant IA (suivi) :
+Je vais créer les fichiers MVC de la page Préparation, avec un premier affichage testable sans MariaDB, puis vérifier la lecture et l’enregistrement sur une base temporaire.
+
+Le modèle, le service et le contrôleur sont en place. Je vais ajouter la vue et distinguer clairement la démo locale, qui garde les choix en session, du mode MariaDB, qui vérifie l’affectation du préparateur avant chaque écriture.
+
+Le premier essai HTTP a renvoyé une erreur 422 à l’envoi du formulaire. Je vais vérifier la session, les champs transmis et la redirection, puis tester séparément l’écriture en base.
+
+L’erreur venait du dossier de sessions XAMPP, inaccessible dans mon environnement de test. Avec le dossier temporaire Windows, l’envoi et le rechargement fonctionnent. J’ai aussi vérifié sur MariaDB que les trois états sont conservés et qu’un accessoire extérieur à la mallette est refusé.
+
+Assistant IA :
+La **page Préparation** est prête à tester en local. J’ai créé le point d’entrée, le contrôleur, le service, le validateur, les modèles de démonstration et MariaDB, la vue et le CSS. J’ai aussi adapté le gabarit commun et rédigé un [guide de lecture du MVC](docs/preparation.md).
+
+Depuis la racine du projet, lance cette commande dans PowerShell.
+
+```powershell
+C:\xampp\php\php.exe -d "session.save_path=$env:TEMP" -S 127.0.0.1:8080 -t app/public
+```
+
+Ouvre [Préparation](http://127.0.0.1:8080/preparation.php), coche un état pour chaque article et enregistre. **La démo conserve les choix dans ta session**, sans modifier ta base.
+
+J’ai vérifié le formulaire en HTTP et testé séparément les écritures sur une base MariaDB temporaire avec le schéma de `insert_db`. Le SQL de ta branche web est plus ancien. Le SSO réel reste à tester sur AlmaLinux.
+
+La page enregistre le dernier état de chaque ligne de matériel. L’historique par séance et la confirmation finale de remise restent à développer.
+
+Honoré :
+par ailleurs, est-ce que notre architecture actuelle respecte bien le modèle MVC? 
+
+Assistant IA (suivi) :
+Je vais comparer les parcours Réservation et Préparation pour vérifier comment le code répartit les responsabilités du MVC.
+
+Assistant IA :
+**Oui, les deux pages actuelles respectent globalement le modèle MVC.** La page Préparation illustre bien la séparation des responsabilités. Quand tu coches « Non conforme » et que tu enregistres, voici le trajet de ta demande.
+
+1. **Contrôleur** — `PreparationController.php` reçoit le formulaire, vérifie le jeton et transmet les choix au service.
+2. **Modèle** — `PreparationService` vérifie que la mallette t’est affectée, `PreparationValidator` contrôle les réponses et `PreparationModele` enregistre les états dans MariaDB.
+3. **Vue** — Après redirection, `VuePreparation.php` affiche les états enregistrés. Elle ne contient aucune requête SQL.
+
+Le dossier `services/` est compatible avec MVC. Il regroupe les règles métier du modèle. Tu peux d’ailleurs remplacer MariaDB par `PreparationDemo` sans modifier la vue. C’est un bon signe que les responsabilités sont séparées.
+
+**Deux points à améliorer avant de créer les autres pages**
+
+- `public/preparation.php` gère à la fois la session, le SSO, la connexion PDO et le rendu. Je déplacerais l’initialisation commune dans `app/config/` pour la réutiliser dans Accueil et Responsable.
+- Réservation suit aussi le découpage MVC, mais son service ne reçoit toujours aucun objet pour lire et écrire en base. C’est ce qui bloque la réservation réelle.
+
+Tu peux donc conserver cette architecture. Je commencerais par mutualiser la connexion et l’authentification avant de dupliquer le code sur les prochaines pages.
+
+Honoré :
+si tu compare reservation et Preparation lequel est le plus complet actuellement ?
+
+Assistant IA (suivi) :
+Je vais comparer les deux parcours sur ta branche actuelle, en distinguant ce qui fonctionne déjà de ce qui reste à intégrer.
+
+Assistant IA :
+**Préparation est actuellement plus complète dans ton dossier de travail.** Tu peux afficher une mallette, contrôler chaque article, enregistrer tes choix et les retrouver après rechargement. Réservation bloque après le choix de la date et du scénario.
+
+| Critère | Réservation | Préparation |
+|---|---|---|
+| Structure MVC | Contrôleur, service, validateur, entité et vue | Contrôleur, service, validateur, accès aux données et vue |
+| Démo locale | Formulaire initial et erreurs de saisie | Contrôle complet avec conservation en session |
+| MariaDB | Accès aux données manquant | Lecture et écriture testées sur une base temporaire |
+| Reste à intégrer | Compte client, équipe, effectif et réservation réelle | SSO réel, suivi par séance et confirmation de remise |
+
+La différence se voit dans le code. `ReservationService` est créé sans objet capable de consulter ou d’enregistrer les réservations. `PreparationService` reçoit soit `PreparationDemo`, soit `PreparationModele`.
+
+**Pour la démo, je choisirais Préparation.** Pour avancer sur Réservation, je commencerais par connecter la lecture des créneaux à MariaDB.
+
+Les nouveaux fichiers de Préparation ne sont pas encore suivis par Git. Tes collègues ne les récupéreront pas tant qu’ils ne seront pas ajoutés, commités et poussés.
+
+Honoré :
+quels seraient les apport d'ajouter des classes Accessoire et Mallette?
+
+Assistant IA (suivi) :
+Je vais regarder comment la page manipule les accessoires et les mallettes pour te montrer ce que ces classes changeraient concrètement.
+
+Assistant IA :
+Le principal apport serait de **partager les mêmes règles entre Préparation et Responsable d’équipe**. Par exemple, les deux pages pourraient demander à une mallette quels accessoires sont en défaut.
+
+Aujourd’hui, `PreparationModele` renvoie des tableaux PHP. Tu lis donc l’état d’un article avec `$article['operationnel']`. Avec des classes, tu pourrais écrire ceci.
+
+```php
+$lampe->estOperationnel();
+$mallette->accessoiresEnDefaut();
+```
+
+La première méthode répond pour un objet. La seconde parcourt les accessoires de la mallette et renvoie ceux qui posent problème. Le préparateur pourrait les corriger et le responsable consulter la même liste.
+
+| Classe | Responsabilité proposée |
+|---|---|
+| `Accessoire` | Regrouper nom, quantité et état, avec des types explicites. |
+| `Mallette` | Regrouper ses accessoires et appliquer les règles de contrôle collectif. |
+| `PreparationModele` | Lire MariaDB, construire les objets et enregistrer les changements. |
+| `PreparationService` | Vérifier les droits du préparateur et coordonner le contrôle. |
+
+Tu pourrais aussi tester les règles sans base de données, par exemple avec une lampe conforme et un stylo défectueux.
+
+**Une limite à connaître** — Le champ `operationnel` vaut déjà `0` avant le premier contrôle. Une classe seule ne peut donc pas distinguer un matériel jamais vérifié d’un défaut constaté. Il faudra conserver cette information avant de proposer une méthode fiable comme `estPrete()`.
+
+Pour le formulaire actuel, les tableaux suffisent. Je te conseille d’introduire ces deux classes quand tu développeras la confirmation de préparation ou la page Responsable. Elles sont facultatives en MVC.
+
+Honoré :
+Ne serait-il pas préférable de faire un dossier prévus pour les différentes classes ?
+
+Assistant IA (suivi) :
+Je vais vérifier l’arborescence et les imports PHP pour te proposer un rangement cohérent avec les deux pages existantes.
+
+Assistant IA :
+Oui, je te recommande de créer **`app/models/entities/`** pour regrouper les classes qui représentent les objets métier du projet.
+
+```text
+app/models/
+├── entities/
+│   ├── Reservation.php
+│   ├── Accessoire.php
+│   └── Mallette.php
+├── PreparationModele.php
+├── PreparationDemo.php
+├── PreparationValidator.php
+└── ReservationValidator.php
+```
+
+Pourquoi `entities` plutôt que `classes` ? Les contrôleurs, les services et les validateurs sont eux aussi des classes PHP. Le nom `entities` précise ce que les fichiers représentent. Par exemple, `Mallette` décrit une mallette et son contenu, tandis que `PreparationModele` récupère les données dans MariaDB.
+
+Je commencerais par ce seul sous-dossier. Lors du déplacement de `reservation.php` vers `entities/Reservation.php`, il faudra aussi mettre à jour le `require_once` de `app/services/reservation_service.php` en respectant la majuscule pour Linux.
+
+C’est une proposition d’organisation. Je n’ai déplacé aucun fichier.
+
+Honoré :
+quel est l'intréret du fichier reservation.php se trouvant dans images? 
+je demande car au final nous en avons deux
+
+Assistant IA (suivi) :
+Je vais vérifier les chemins des fichiers `reservation.php` et leurs usages pour voir s’il y a un doublon dans `images`.
+
+Assistant IA :
+**Garde les deux fichiers.** Ils ont le même nom et deux rôles différents. J’ai vérifié que `app/public/images/` contient uniquement `.gitkeep`. Le fichier que tu vois à côté de ce dossier est directement dans `public/`.
+
+- `app/public/reservation.php` est le point d’entrée. Quand le client envoie le formulaire, ce fichier transmet la demande au contrôleur puis charge la vue.
+- `app/models/entities/reservation.php` définit la classe `Reservation`. Le service utilise `new Reservation(...)` pour regrouper les données d’une réservation dans un objet.
+
+**Un chemin est resté incorrect après le déplacement.** À la ligne 3 de `app/services/reservation_service.php`, le service cherche encore l’ancien fichier. Pour que la page puisse se charger, la ligne doit devenir :
+
+```php
+require_once __DIR__ . '/../models/entities/reservation.php';
+```
+
+Je n’ai pas modifié le code.
+
+Honoré :
+faisons l'adaptation en classe de préparation
+toutefois j'ai de nombreuses remarques à faire pour la page web, car elle ne fonctionne pas encore comme il faudrait, peut-être faudrait-il en discuter au préalable
+
+Assistant IA (suivi) :
+On va d’abord clarifier le fonctionnement attendu de la page. Je vais vérifier l’état actuel des fichiers pour distinguer ce qui relève de l’interface, des règles métier et des futures classes.
+
+Assistant IA :
+Oui, discutons du parcours avant de créer les classes. **Quand le préparateur ouvre la page, que doit-il voir en premier et quelle est sa première action ?**
+
+Aujourd’hui, la page ouvre automatiquement la première mallette affectée. Elle impose un choix pour chaque ligne et enregistre un seul état pour toute la quantité. Si une boîte sur deux est défectueuse, on ne peut pas préciser laquelle.
+
+Tu peux me donner tes remarques en vrac, y compris sur l’affichage. Deux autres questions nous aideront à définir les classes :
+
+- Pour deux exemplaires du même accessoire, faut-il contrôler chaque exemplaire, compter les exemplaires conformes ou conserver un état commun ?
+- Le préparateur doit-il pouvoir sauvegarder un contrôle incomplet et le reprendre avant de confirmer la mallette ?
+
+On partira de tes réponses pour répartir les responsabilités entre `Accessoire`, `Mallette` et le service de préparation. Je n’ai pas modifié le code.
+
+Honoré :
+quels étaient les status possible ?
+
+Assistant IA (suivi) :
+Je vais vérifier les statuts de réservation et les états du matériel dans le schéma MariaDB.
+
+Assistant IA :
+Dans le schéma MariaDB de `insert_db`, une **réservation** a cinq statuts prévus : `en_attente`, `validee`, `refusee`, `annulee` et `terminee`.
+
+Pour la page **Préparation**, on avait prévu d’afficher les réservations `validee` par l’accueil. La mallette n’a pas encore de statut de préparation propre.
+
+Chaque accessoire a deux états en base : conforme (`1`) ou non conforme (`0`). « À contrôler » existe uniquement dans la démo. En base, la valeur par défaut est `0`, donc on ne distingue pas encore un objet non vérifié d’un objet défectueux.
+
+Honoré :
+A. le préparateur doit avoit une interface
+affichant une liste de séances avec le thème associé et au bout un sélecteur de mallette 
+il doit également avoir deux boutons en dehors de cette liste, permettant de créer une malette et l'autre de voir l'inventaire complet des accessoires et enigmes
+B.  Cela dépend, si aucune malette ne convient, il devrait pouvoir en créer une autre
+C.  Lors de la création d'une malette , dans l'interface prévu à cet effet, seul les objets disponibles et conforme devrait être sélectionnable. 
+Une malette déjà faite doit pouvoir être inspecté pour observer son contenu et/où signaler un accessoire défectueux, dans le cas d'un cas defectueux, la mallette devrait être signalée comme invalide pour la séance
+D.
+non
+le champ conformité de la table accessoires
+la confirmation correspondrai à la mise en association d'une séance avec une malette valide, qui serait donc inscrite dans l'interface du responsable
+
+
+E. Je pense que j'ai déjà donné beaucoup de consignes 
+
+Assistant IA (suivi) :
+Je vais partir de la liste des séances comme écran principal et intégrer les classes `Mallette` et `Accessoire`. Je vérifie d’abord comment le schéma permet de gérer une séance sans mallette, une nouvelle affectation et le signalement d’un défaut.
+
+Le schéma actuel impose une mallette dès la création d’une séance. Je vais rendre ce lien facultatif jusqu’à la confirmation et rattacher chaque nouvelle mallette à un thème. Pour éviter les brouillons, la création enregistrera la mallette et tout son contenu en une seule opération.
+
+La logique de création reprend automatiquement les accessoires requis par chaque énigme. Si un accessoire manque ou est non conforme, l’énigme ne peut pas être sélectionnée. En cas de défaut après affectation, je garde le lien avec la séance pour que le préparateur et le responsable voient quelle mallette remplacer.
+
+Le parcours complet a passé les essais HTTP et MariaDB : création, confirmation, affichage chez le responsable, puis alerte après signalement d’un défaut. Je vais documenter les choix qui restent à valider avec ton équipe, notamment la durée des séances et la gestion des accessoires en plusieurs exemplaires.
+
+Assistant IA :
+J’ai adapté la page **Préparation** et ajouté les classes `Accessoire` et `Mallette`. L’écran principal affiche les séances, leur thème et un sélecteur de mallette. Deux boutons séparés donnent accès à la création et à l’inventaire complet.
+
+La création ajoute automatiquement le matériel requis par les énigmes disponibles et conformes, sans brouillon. **Confirmer** associe la mallette à la séance. Si un défaut est signalé, le préparateur et le responsable voient la mallette comme invalide au prochain chargement.
+
+Pour tester, lance cette commande à la racine du projet.
+
+```powershell
+C:\xampp\php\php.exe -d "session.save_path=$env:TEMP" -S 127.0.0.1:8080 -t app/public
+```
+
+Dans [Préparation](http://127.0.0.1:8080/preparation.php), crée une mallette « Braquage » avec « Écriture miroir », confirme son affectation, puis signale un défaut sur le miroir. Recharge la [vue du responsable](http://127.0.0.1:8080/responsable.php) pour vérifier l’alerte.
+
+Les 14 tests automatisés passent. J’ai également testé la démo en HTTP et les opérations sur MariaDB temporaire. Le SSO réel reste à vérifier.
+
+**Choix de conception** — Les séances durent une heure, le stock est commun aux préparateurs et la conformité porte sur toute la quantité d’une ligne. Le nouveau SQL dans `docs/scripts/db/` ajoute `Mallette.id_scenario` et rend `Seance.id_mallette` facultatif avant confirmation. La base existante et les diagrammes restent inchangés.
+
+Le [guide MVC et de démonstration](docs/preparation.md) explique le rôle des classes et les étapes de test.
+
+Honoré :
+il faut faire une vérification car pour qu'une malette soit valide il faut au moins une enigme avec son accessoire
+
+de plus il manque ll'option pour supprimer une mallette
+
+et c'est bizarre que le rajout d'un item fasse l'ajout de tout les exemplaire de cet item 
+
+Assistant IA (suivi) :
+Je vais vérifier la règle de validité et le stockage des quantités, puis ajouter la sélection par exemplaire et la suppression d’une mallette avec restitution de son contenu au stock.
+
+J’ai trouvé la cause : le code affectait la ligne de stock entière à la mallette. Je vais séparer les exemplaires pour qu’un défaut sur l’un ne bloque pas les autres. Pour préserver les séances, la suppression sera possible après confirmation uniquement si aucune séance ne référence la mallette.
+
+Le test MariaDB confirme qu’une boîte sur deux rejoint la mallette et que le stock total reste intact après suppression. J’ajoute maintenant des tests pour les mallettes incomplètes, la conservation des défauts et le refus de suppression quand une séance est liée.
+
+Assistant IA :
+J’ai corrigé les trois points dans la page Préparation.
+
+- **Validité** — Une mallette doit contenir au moins une énigme et un exemplaire conforme de chaque accessoire requis. Pour « Le message invisible », il faut la lampe UV et le stylo. Un accessoire indépendant ne peut pas les remplacer.
+- **Quantités** — Le code affectait toute la ligne de stock. Désormais, ajouter une boîte sur deux laisse la seconde disponible. Un signalement de défaut ne concerne aussi qu’un seul exemplaire. Les exemplaires portant le même nom pour la même énigme sont considérés comme interchangeables.
+- **Suppression** — Dans « Inspecter », coche la confirmation puis clique sur « Supprimer la mallette ». Les énigmes et accessoires retournent en stock avec leur état actuel. J’ai bloqué la suppression si une séance, même passée, référence encore la mallette.
+
+Les 24 tests automatisés passent. J’ai aussi vérifié le parcours HTTP et les opérations sur une base MariaDB temporaire. Ta base existante reste inchangée.
+
+Honoré :
+de plus , si la malette 1 est utilisée pour la séance de 14h, elle ne devrait pas pouvoir être visible dans le selecteur de la séance 2 à la même heure, 
+
+toutefois, si je retire la malette 1 du slecteur de la séance 1, je devrais pouvoir le voir sur le selecteur de séance 2 idem pour la malette 2 que j'ai crée, je devrais pouvoir la sélectionner pour la séance 1 d'où ma prochaine demande . 
+
+il faudrait également que les sélecteurs s'actuallisent 
+
+Assistant IA (suivi) :
+Je vais vérifier le filtrage actuel et ajouter l’actualisation des sélecteurs dès qu’une sélection change. Je distinguerai aussi le retrait d’une sélection provisoire du retrait d’une affectation déjà confirmée.
+
+Le filtre par thème empêchait aussi l’échange entre les séances « Espion » et « Braquage » de 14 h. Je vais garder le thème visible à titre indicatif et permettre l’échange de deux mallettes conformes. Les listes se mettront à jour dès la sélection, puis une confirmation enregistrera tous les changements ensemble.
+
+La sélection « Sans mallette » et la confirmation groupée sont en place. Je vais tester l’échange entre les deux séances de 14 h, vérifier que celle de 16 h reste indépendante et simuler une double affectation côté serveur.
+
+Les 33 tests PHP passent, dont ceux sur les échanges, les créneaux qui se chevauchent et le refus d’un planning périmé. Je vérifie maintenant le comportement du JavaScript, notamment le retour immédiat d’une mallette dans l’autre liste.
+
+Assistant IA :
+**Les sélecteurs s’actualisent maintenant dès que tu changes une sélection.** Si tu choisis la mallette 1 pour la première séance de 14 h, elle disparaît de l’autre liste de 14 h et reste disponible à 16 h.
+
+Pour échanger deux mallettes, choisis **Sans mallette** sur la première séance, sélectionne la mallette 1 sur la deuxième, puis la mallette 2 sur la première. Clique sur **Confirmer les changements** pour enregistrer l’ensemble et le rendre visible au responsable.
+
+Le thème reste affiché à titre indicatif. Une mallette conforme peut servir pour un autre thème. Les changements des autres préparateurs apparaissent avec **Recharger le planning**, qui abandonne les choix provisoires.
+
+Les 33 tests PHP et les essais HTTP de la démo ont réussi. J’ai testé le JavaScript avec des sélecteurs simulés. Le test dans Chrome n’a pas donné de résultat exploitable.
+
+Honoré :
+J'ai lancé apache, suis-je obliger de le mettre dans htdocs pour le tester?
+
+Assistant IA (suivi) :
+Je vais vérifier le dossier que ton Apache utilise et si un alias pointe déjà vers le projet, sans modifier sa configuration.
+
+Assistant IA :
+**Non, tu peux laisser ton projet dans son dossier Git et garder Apache lancé.** Apache utilise le port 80 et sert actuellement `C:/xampp/htdocs`. Pour tester la démo de Préparation, ouvre PowerShell à la racine du projet et lance le serveur intégré de PHP sur le port 8080.
+
+```powershell
+C:\xampp\php\php.exe -d "session.save_path=$env:TEMP" -S 127.0.0.1:8080 -t app/public
+```
+
+Ouvre [la page Préparation](http://127.0.0.1:8080/preparation.php). Garde le terminal ouvert pendant le test, puis arrête le serveur avec **Ctrl+C**.
+
+Si tu veux tester avec Apache lui-même, un alias peut pointer vers `app/public`. Attention, le code actuel réserve la démo au serveur intégré de PHP. Sous Apache, la page attend le SSO et la configuration MariaDB. Déplacer le projet dans `htdocs` ne suffirait donc pas.
+
+Honoré :
+Justement il me faut pas la démo mais la vrai version
+
+Assistant IA :
+Où veux-tu tester la vraie page ? Ton Apache XAMPP ne charge aucun module Kerberos. Le choix détermine comment authentifier le préparateur.
+
+Honoré :
+Sur mon PC avec Apache XAMPP, MariaDB réelle et un compte local de test protégé
+
+Honoré :
+tu peux me donner un script pour insert quelques séances avec des client/equipe etc.
+
+Assistant IA (suivi) :
+Je vais ajouter un script SQL réexécutable pour créer des clients, des équipes et des séances, dont deux à 14 h pour tester les sélecteurs. Je préparerai aussi un lancement Apache local protégé, séparé de l’Apache déjà ouvert. Je testerai les insertions sur une base temporaire pour laisser ta base intacte.
+
+Honoré :
+continue la tache actuelle
+
+Assistant IA (suivi) :
+Je poursuis avec quatre séances validées. Je vais vérifier qu’un deuxième import ne crée aucun doublon et que la page Préparation affiche bien les quatre équipes.
+
+Assistant IA (suivi) :
+Les deux imports sur MariaDB temporaire ont donné les mêmes quatre séances. Le modèle PHP les retrouve toutes. Je passe au test de l’accès Apache avec un compte local protégé.
+
+Assistant IA (suivi) :
+Apache refuse le chemin du projet dans l’environnement de test, alors que PowerShell le trouve. Je vais vérifier la configuration hors de cet environnement avec un serveur temporaire limité à `127.0.0.1`.
+
+Assistant IA :
+J’ai créé [insert_seances_test.sql](docs/scripts/db/insert_seances_test.sql). Dans phpMyAdmin, sélectionne **escape_game**, puis **Importer** et choisis ce fichier. Je n’ai rien inséré dans ta base réelle.
+
+Le script crée quatre clients fictifs sans connexion, leurs équipes et quatre réservations validées, sans mallette affectée. Deux séances ont lieu demain à 14 h, une à 16 h et une après-demain à 14 h. J’ai testé deux imports sur MariaDB temporaire. Le modèle PHP retrouve bien quatre séances, sans doublon.
+
+Pour ouvrir la vraie page avec MariaDB, laisse MySQL démarré dans XAMPP et lance depuis la racine du projet dans PowerShell.
+
+```powershell
+.\docs\scripts\local\lancer.ps1
+```
+
+Choisis un mot de passe temporaire, puis ouvre [Préparation](http://127.0.0.1:8081/preparation.php) avec le compte **atelier**. J’ai vérifié qu’Apache refuse les accès anonymes et les mots de passe incorrects.
+
+**Les modifications seront enregistrées dans ta vraie base au nom du premier préparateur par ordre d’identifiant.** Le serveur local s’arrête avec Ctrl+C.
+
+Honoré :
+PS C:\Users\honor\Documents\Projet_Inter\G8_Derniere_Minute> .\docs\scripts\local\lancer.ps1
+.\docs\scripts\local\lancer.ps1 : Impossible de charger le fichier
+C:\Users\honor\Documents\Projet_Inter\G8_Derniere_Minute\docs\scripts\local\lancer.ps1, car
+l’exécution de scripts est désactivée sur ce système. Pour plus d’informations, consultez
+about_Execution_Policies à l’adresse https://go.microsoft.com/fwlink/?LinkID=135170.
+Au caractère Ligne:1 : 1
++ .\docs\scripts\local\lancer.ps1
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : Erreur de sécurité : (:) [], PSSecurityException
+    + FullyQualifiedErrorId : UnauthorizedAccess
+PS C:\Users\honor\Documents\Projet_Inter\G8_Derniere_Minute>
+
+Assistant IA (suivi) :
+Je vais vérifier le lanceur et la politique PowerShell pour te proposer une commande qui laisse les réglages permanents de Windows inchangés.
+
+Assistant IA :
+PowerShell bloque le script avant le démarrage d’Apache. Depuis ton terminal actuel, lance cette commande sans ajouter de barre oblique après `.ps1`.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\docs\scripts\local\lancer.ps1
+```
+
+J’ai vérifié que `RemoteSigned` s’applique uniquement au nouveau processus. Ton terminal reste en `Restricted`.
+
+Choisis un mot de passe temporaire, garde le terminal ouvert et connecte-toi à [Préparation](http://127.0.0.1:8081/preparation.php) avec le compte `atelier`. Utilise **Ctrl+C** pour arrêter le serveur.
+
+Honoré :
+est-ce que la page responsable est déjà configurée ?
+
+Assistant IA :
+**Oui, partiellement.** La page `app/public/responsable.php` existe, mais le compte local `atelier` donne uniquement accès à la préparation. Sur l’intranet, la page attend une identité SSO associée à un employé de la table `Responsable`.
+
+Le responsable peut consulter ses séances validées du jour et à venir, le nom du scénario, l’équipe, l’horaire et l’état de la mallette. Si elle est valide, il voit aussi les accessoires, leurs quantités et les fiches d’aide avec les solutions.
+
+**Il manque le bouton de confirmation du responsable.** La mention « Mallette confirmée » indique que la préparation a été faite. Le responsable ne peut pas encore enregistrer sa propre confirmation.
+
+J’ai vérifié le code, sans tester de connexion SSO.
+
+Honoré :
+tu peux me créer le rôle responsable
+
+Assistant IA (suivi) :
+Je vais ajouter le compte local `responsable`, puis vérifier que chaque compte accède uniquement à sa page avec MariaDB.
+
+Assistant IA :
+J’ai ajouté le compte local **responsable**. Il utilise le premier responsable de MariaDB par ordre d’identifiant et affiche uniquement ses séances, en lecture seule. J’ai vérifié que chaque compte peut ouvrir sa page et reçoit un refus sur celle de l’autre.
+
+Si le lanceur tourne déjà, arrête-le avec **Ctrl+C**, puis relance-le depuis la racine du projet.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\docs\scripts\local\lancer.ps1
+```
+
+Choisis les deux mots de passe temporaires, d’abord pour `atelier`, puis pour `responsable`. Ouvre [Préparation](http://127.0.0.1:8081/preparation.php) dans ta fenêtre habituelle et [Responsable](http://127.0.0.1:8081/responsable.php) dans une fenêtre privée pour garder les connexions séparées.
+
+Honoré :
+Fais des corrections si nécessaires ensuite, crée un document avec bref rappel de la structure mvc du site web avec un récap des outils php /sql avec un exemple simple utilisé dans le code de préparation et responsable afin de pourvoir les questions qui nous seront posés
+
+Avant de t'appliquer fais moi un petit essai des récap sur 5 des outils  php/sql utilisés avec explication et code afin que je puisse vérifier que nous sommes sur la même longueur d'onde
+
+Assistant IA (suivi) :
+Je vais relever cinq exemples dans le code de Préparation et Responsable. Je te soumettrai l’essai avant de modifier le code ou de rédiger le document complet.
+
+Assistant IA :
+Voici un essai de **cinq fiches pour l’oral**. Les trois premières suivent le travail du [modèle commun](app/models/PreparationModele.php). Les deux dernières montrent comment la [vue Responsable](app/views/VueResponsable.php) affiche les résultats.
+
+### 1. PHP · Requête préparée avec PDO
+
+```php
+$role = $responsable ? 'Responsable' : 'Preparateur';
+$q = $bd->prepare("SELECT id_employe FROM Employe JOIN $role USING(id_employe) WHERE id_ad = ?");
+$q->execute([$login]);
+$this->employe = (int)$q->fetchColumn();
+```
+
+**À quoi ça sert ?** Vérifier que l’employé connecté possède le rôle demandé. `prepare()` prépare la requête, `execute()` fournit le login à la place du `?` et `fetchColumn()` récupère l’identifiant trouvé. Si aucune ligne ne correspond, le modèle refuse l’accès.
+
+**Question possible — Pourquoi ne pas remplacer aussi `$role` par un `?` ?** Un paramètre représente une valeur. Pour le nom de table, le code choisit entre deux noms fixes définis dans l’application.
+
+### 2. SQL · Relier des tables avec `JOIN`
+
+```sql
+SELECT s.id_seance, r.date_jeu, e.nom_equipe
+FROM Seance s
+JOIN Reservation r ON s.id_reservation = r.id_reservation
+JOIN Equipe e ON e.id_equipe = r.id_equipe
+```
+
+**À quoi ça sert ?** Cette version raccourcie de la requête du planning montre comment retrouver le nom de l’équipe à partir d’une séance. On suit d’abord sa réservation, puis l’équipe indiquée sur cette réservation. Les lettres `s`, `r` et `e` sont des raccourcis pour les noms des tables.
+
+**Question possible — Pourquoi ne pas stocker le nom de l’équipe dans `Seance` ?** On évite de le recopier. Si l’équipe change de nom, il suffit de le modifier dans `Equipe`.
+
+### 3. SQL · Filtrer le planning avec `WHERE`
+
+```php
+$filtre = $this->responsable ? ' AND s.id_responsable = ' . $this->employe : '';
+```
+
+Le modèle ajoute ce filtre à la requête du planning, dans cette clause SQL intégrée à PHP.
+
+```sql
+WHERE t.nom = 'validee' AND r.date_jeu >= CURRENT_DATE $filtre
+```
+
+**À quoi ça sert ?** Le préparateur voit toutes les séances liées à une réservation validée pour aujourd’hui ou plus tard. Pour un responsable, PHP ajoute une condition qui limite les résultats à ses propres séances.
+
+**Question possible — À 16 h, la séance de 14 h reste-t-elle visible ?** Oui, si la réservation est toujours validée. La requête compare les dates et ignore l’heure.
+
+### 4. PHP · Parcourir une liste avec `foreach`
+
+```php
+<?php foreach ($m->accessoires as $a): ?>
+    <p><?= texte($a->nom) ?> × <?= $a->quantite ?></p>
+<?php endforeach ?>
+```
+
+**À quoi ça sert ?** Pour une mallette valide, la vue parcourt ses accessoires. À chaque passage, `$a` représente l’accessoire en cours et la vue affiche son nom et sa quantité.
+
+**Question possible — Si la mallette contient trois cadenas identiques, combien de lignes apparaissent ?** Si les trois cadenas sont regroupés dans un objet de quantité 3, la vue affiche une ligne « Cadenas × 3 ». La boucle fait un passage par objet.
+
+### 5. PHP · Afficher du texte avec `htmlspecialchars()`
+
+```php
+function texte(mixed $valeur): string
+{
+    return htmlspecialchars((string)$valeur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+```
+
+**À quoi ça sert ?** Cette fonction [commune aux deux pages](app/config/preparation.php) permet d’afficher une donnée comme du texte dans le HTML. Par exemple, si une équipe s’appelle `<b>Les Lynx</b>`, le navigateur affiche les balises à l’écran et le nom reste en caractères ordinaires.
+
+**Question possible — Est-ce que cette fonction modifie le nom en base ?** Non. Elle intervient au moment de l’affichage. La valeur enregistrée reste intacte.
+
+Est-ce que ce niveau de détail te convient pour le document complet, ou préfères-tu que j’explique aussi la syntaxe PHP ligne par ligne, notamment `->`, `?` et `<?=` ?
+
+Honoré :
+le niveau de détail me convient, toutefois avant de t'appliquer, donne moi quelques exemples pour la poo
+
+Assistant IA (suivi) :
+Je vais vérifier les classes `Mallette` et `Accessoire` pour te montrer comment la POO intervient dans les deux pages.
+
+Assistant IA :
+Pour l’oral, je partirais d’une question concrète **« Comment le site sait-il si une lampe UV peut être ajoutée à une mallette ? »** Elle permet d’expliquer quatre notions de programmation orientée objet (POO) avec le code du projet.
+
+### 1. Classe et objet
+
+Dans [Accessoire.php](app/models/entities/Accessoire.php), la classe `Accessoire` décrit les données et le comportement communs à tous les accessoires. Voici deux exemples fictifs construits avec cette classe.
+
+```php
+$lampe = new Accessoire(8, 'Lampe UV', 1, true, 2, null);
+$miroir = new Accessoire(11, 'Miroir', 1, false, 7, null);
+```
+
+`new` crée un objet, aussi appelé **instance**. Les deux objets ont les mêmes propriétés, mais la lampe est opérationnelle et le miroir est défectueux.
+
+**Question du jury — Est-ce que `new Accessoire(...)` ajoute une ligne dans MariaDB ?**
+
+Non. Ici, PHP crée l’objet en mémoire. Pour enregistrer un nouvel accessoire en base, il faudrait aussi exécuter une requête `INSERT`.
+
+### 2. Constructeur et propriétés
+
+Voici le constructeur de la classe `Accessoire`.
+
+```php
+public function __construct(
+    public int $id,
+    public string $nom,
+    public int $quantite,
+    public bool $operationnel,
+    public ?int $enigme,
+    public ?int $mallette
+) {}
+```
+
+PHP appelle automatiquement `__construct()` lors du `new`. Les arguments sont transmis dans l’ordre indiqué. Pour la lampe, `2` est l’identifiant de l’énigme et `null` signifie qu’elle n’est affectée à aucune mallette.
+
+**Question du jury — Pourquoi le corps du constructeur est-il vide ?**
+
+PHP utilise ici la **promotion des propriétés**. Grâce au mot-clé `public` devant chaque paramètre, PHP déclare la propriété et lui affecte la valeur reçue. On peut ensuite lire `$lampe->nom`.
+
+### 3. Méthode et mot-clé `$this`
+
+Dans la même classe, la méthode `disponible()` applique la règle de disponibilité.
+
+```php
+public function disponible(): bool
+{
+    return $this->mallette === null
+        && $this->operationnel
+        && $this->quantite > 0;
+}
+```
+
+`$this` désigne l’objet sur lequel on appelle la méthode. Avec `$lampe->disponible()`, PHP vérifie les propriétés de la lampe. Les trois conditions reliées par `&&` doivent être vraies.
+
+| Appel | Résultat | Pourquoi ? |
+|---|---|---|
+| `$lampe->disponible()` | `true` | Libre, opérationnelle et en stock |
+| `$miroir->disponible()` | `false` | Défectueux malgré une quantité de 1 |
+
+**Question du jury — Un accessoire opérationnel est-il toujours disponible ?**
+
+Non. Une lampe déjà rangée dans une mallette peut fonctionner parfaitement tout en étant indisponible pour en créer une autre.
+
+### 4. Encapsulation et validation d’une mallette
+
+Dans [Mallette.php](app/models/entities/Mallette.php), la méthode `valide()` commence par ce contrôle.
+
+```php
+if (!$this->enigmes || !$this->accessoires) {
+    return false;
+}
+```
+
+Elle vérifie ensuite l’état et la quantité des accessoires, puis leur correspondance avec les énigmes. La [vue Responsable](app/views/VueResponsable.php) utilise directement le résultat.
+
+```php
+<?php elseif (!$m->valide()): ?>
+    <p role="alert">Mallette nº <?= $m->id ?> invalide · Ne pas utiliser.</p>
+```
+
+C’est un exemple d’**encapsulation**. La classe garde la liste des accessoires requis dans une propriété privée `$requis`. La vue appelle la méthode publique `valide()` sans avoir à connaître les détails du calcul.
+
+**Question du jury — Pourquoi ne pas utiliser `disponible()` pour vérifier chaque accessoire de la mallette ?**
+
+Parce que cette méthode exige que l’accessoire soit libre. Une fois la lampe rangée, elle devient indisponible pour une autre mallette, mais elle peut toujours servir dans la sienne.
+
+C’est la distinction que je retiendrais pour l’oral. **Le préparateur cherche des accessoires disponibles. Le responsable vérifie que la mallette préparée est valide.**
+
+Honoré :
+explique les mots clés de type "final" etc...
+
+Assistant IA (suivi) :
+Je vais vérifier quels mots-clés apparaissent dans les classes du projet pour distinguer leur rôle avec des exemples concrets.
+
+Assistant IA :
+Dans `final readonly class Accessoire`, chaque mot répond à une question différente.
+
+- `class` déclare le modèle des objets Accessoire.
+- `final` interdit de créer une classe enfant avec `extends Accessoire`. On peut toujours créer autant d’objets Accessoire que nécessaire.
+- `readonly` empêche de réaffecter les propriétés après leur initialisation.
+
+### Qui peut lire ou utiliser quoi ?
+
+| Mot-clé | Accès |
+|---|---|
+| `public` | Depuis la classe et depuis l’extérieur, par exemple la vue |
+| `private` | Uniquement depuis la classe qui déclare le membre |
+| `protected` | Depuis la classe et sa famille d’héritage, notamment ses classes enfants |
+
+Dans `Accessoire`, la propriété `public bool $operationnel` est publique et la classe est en lecture seule. La vue peut donc lire son état, mais une nouvelle affectation échoue.
+
+```php
+$lampe = new Accessoire(8, 'Lampe UV', 1, true, 2, null);
+$etat = $lampe->operationnel;   // Autorisé
+$lampe->operationnel = false;  // Erreur à cause de readonly
+```
+
+**Question du jury — Est-ce que retirer `final` permettrait de modifier l’état de la lampe ?**
+
+Non. `final` concerne ici l’héritage. C’est `readonly` qui bloque la réaffectation. Cette restriction s’applique à l’objet PHP. Elle n’empêche pas une mise à jour SQL en base.
+
+### Quand utilise-t-on `static` ?
+
+```php
+$disponible = $lampe->disponible();
+$id = PreparationValidator::id('8');
+```
+
+- `->` appelle ici une méthode sur un objet précis. Dans `disponible()`, `$this` désigne la lampe.
+- `static` permet d’appeler une méthode directement sur la classe avec `::`. Pour vérifier un identifiant, le validateur a seulement besoin de la valeur fournie. Il n’a pas besoin d’une lampe et ne dispose pas de `$this`.
+
+### Et les mots-clés liés à l’héritage ?
+
+- `extends` crée une classe enfant qui hérite d’une classe parente.
+- `abstract` désigne une classe qu’on ne peut pas instancier directement, ou une méthode dont les classes enfants concrètes devront fournir le code.
+- `interface` définit un contrat, par exemple une liste de méthodes à fournir.
+- `implements` indique qu’une classe s’engage à respecter ce contrat.
+
+Ces quatre derniers mots servent de repères théoriques. Dans le projet, une mallette contient des accessoires. Ce lien se représente par une liste d’objets, car une mallette n’est pas un type d’accessoire.
+
+Honoré :
+bien évidemment evite les répétitions , maintenant tu peux créer le document en markdown
+
+Assistant IA (suivi) :
+Je vais vérifier le parcours des deux pages, corriger les problèmes que je peux reproduire, puis rédiger le guide Markdown. Je regrouperai les notions communes pour éviter les répétitions.
+
+Assistant IA (suivi) :
+Les 33 tests existants passent. J’ai repéré une ambiguïté dans la vue Responsable. « Mallette confirmée » peut laisser croire que le responsable a validé la séance. Je vais préciser que c’est le préparateur qui a confirmé l’affectation et conserver la page en lecture seule.
+
+Assistant IA (suivi) :
+Le guide est rédigé. Je vérifie les liens vers les fichiers, la syntaxe de la vue modifiée et les tests de préparation.
+
+Assistant IA :
+Le [guide Markdown pour la défense orale](docs/guide_oral_mvc.md) suit une lampe UV de l’inventaire à la fiche du responsable. Il regroupe le rappel MVC, le diagramme des classes, les exemples PHP et SQL, les questions du jury et un parcours de démonstration.
+
+J’ai aussi précisé dans la [vue Responsable](app/views/VueResponsable.php) que le préparateur confirme l’affectation. Le responsable reste en lecture seule.
+
+Les 33 tests SQLite passent. La syntaxe PHP de la vue et les 18 liens vers les fichiers ont été vérifiés. Je n’ai pas testé le rendu du diagramme Mermaid.

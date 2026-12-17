@@ -2,12 +2,13 @@
 <html lang="fr">
 <head>
     <meta charset="utf-8">
-    <link rel="stylesheet" href="style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="<?= htmlspecialchars($style ?? 'style.css', ENT_QUOTES, 'UTF-8') ?>">
     <title><?= htmlspecialchars($titre) ?></title>
 </head>
 <body>
     <header>
-        <h1><a href="index.php">Dernière Minute</a></h1>
+        <h1><a href="<?= htmlspecialchars($lienAccueil ?? 'index.php', ENT_QUOTES, 'UTF-8') ?>">Dernière Minute</a></h1>
         <p>Bienvenue sur le site de Dernière Minute.</p>
     </header>
     <main>
