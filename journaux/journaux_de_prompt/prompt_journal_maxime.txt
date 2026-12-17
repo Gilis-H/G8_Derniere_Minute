@@ -231,3 +231,21 @@
 **Maxime :** « pour la réservation, j'aimerais ajouter un filtre pour les créneaux disponibles. Je voudrais que seuls les créneaux ayant le statut confirmé doivent être considérés comme un créneau indisponible »
 
 **Assistant IA :** J’ai ajusté `ReservationModele` pour que la recherche des créneaux occupés et la revérification avant l’insertion ne prennent en compte que les réservations dont le statut est `validee` (statut confirmé dans la base). Les réservations en attente ou ayant un autre statut ne bloquent donc plus le créneau. J’ai précisé la règle dans le diagramme de séquence de réservation. `php -l` et `git diff --check` sont passés; une vérification en lecture seule a confirmé que la disponibilité correspond aux seuls enregistrements `validee`, sans modifier les données.
+
+## 2026-12-17 15:29 (UTC+01:00)
+
+**Maxime :** « à quoi sert trim($date) ? »
+
+**Assistant IA :** Dans `ReservationValidator::validerDate()`, `trim($date)` enlève les espaces et caractères blancs au début et à la fin de la valeur reçue avant de vérifier son format. Par exemple, `" 2026-12-17 "` devient `"2026-12-17"`. Il ne modifie pas les espaces à l’intérieur de la date; ensuite, `DateTime::createFromFormat()` vérifie que la valeur correspond bien au format attendu.
+
+## 2026-12-17 16:25 (UTC+01:00)
+
+**Maxime :** « pour les journaux garde la version la plus complète et les scripts garde le plus long également »
+
+**Assistant IA :** J’ai résolu les conflits : conservé le journal Maxime le plus complet (239 lignes plutôt que 233), gardé le journal consolidé d’Honoré au nouvel emplacement (plus complet que l’ancienne version de 1 437 lignes), et choisi la version la plus longue du README Linux (130 lignes plutôt que 128). L’ancien chemin du journal d’Honoré reste supprimé conformément à son déplacement. `git ls-files -u` ne signale plus de conflit non résolu.
+
+## 2026-12-17 16:43 (UTC+01:00)
+
+**Maxime :** « pourtant quand j'écrit git merge main on me dit already up to date, mais la pr est toujours bloquée »
+
+**Assistant IA :** J’ai vérifié la PR #5 : GitHub compare `main` au commit distant `serveur_linux` `4a0ebed`, dont l’état de fusion est `dirty` (conflit). Le commit local `13d8fec` contient déjà `main` et fusionne le dernier commit distant, mais il n’a pas été poussé; `serveur_linux` est en avance de 37 commits sur `origin/serveur_linux`. Les deux checks GitHub visibles réussissent et aucun avis de review n’est enregistré. Ainsi, `git merge main` dit « already up to date » parce que `main` est déjà dans l’historique local; la PR reste bloquée parce que GitHub n’a pas encore reçu le commit local de résolution.

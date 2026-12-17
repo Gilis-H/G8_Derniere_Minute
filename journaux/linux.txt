@@ -1,2 +1,28 @@
 utilisateur du serveur : admin
 mdp : root123
+
+partitionement:
+
+Point de montage	Taille	Type	Système de fichiers
+/boot/efi	        600 Mio	partition standard	EFI System Partition
+/boot	            1 Gio	partition standard	xfs
+swap	            4 Gio	LVM	swap
+/	                20 Gio	LVM	xfs
+/var	            14 Gio	LVM	xfs
+
+ip: 192.168.10.3
+route : 192.168.10.1
+
+2 carte reseau: une externe sur le sous reseau 
+une default switch pour que le serveur linux soit connecté a internet pour installer les services.
+
+installation de httpd (sudo dnf install)
+
+
+ajout d'un index.html dans var/www/html/
+
+une page s'affiche quand on tape l'ip du serveur (192.168.10.2) dans une url.
+
+ajout des services necessaire pour le serveur web
+
+connexion en ssh avec une clé publique possible
