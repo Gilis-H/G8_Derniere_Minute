@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../models/reservation.php';
+require_once __DIR__ . '/../models/entities/Reservation.php';
 
 class ReservationService
 {
