@@ -1,6 +1,9 @@
 <?php
 /* La vue reçoit l'état préparé par le contrôleur; elle n'appelle ni service ni modèle. */
 ?>
+<?php if (isset($erreurs['securite'])): ?>
+    <p class="erreur" role="alert"><?= htmlspecialchars($erreurs['securite'], ENT_QUOTES, 'UTF-8') ?></p>
+<?php endif; ?>
 <?php if ($form_correct): ?>
     <p role="status">La réservation de <?= htmlspecialchars($reservation->getPrenom(), ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($reservation->getNom(), ENT_QUOTES, 'UTF-8') ?> pour le scénario « <?= htmlspecialchars($reservation->getScenario(), ENT_QUOTES, 'UTF-8') ?> » est confirmée.</p>
 
@@ -64,6 +67,7 @@
         <fieldset>
             <legend>Compléter la réservation</legend>
             <input type="hidden" name="etape" value="enregistrement">
+            <input type="hidden" name="jeton_csrf" value="<?= htmlspecialchars($jeton_csrf, ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="date" value="<?= htmlspecialchars($date, ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="scenario" value="<?= htmlspecialchars($scenario, ENT_QUOTES, 'UTF-8') ?>">
             <p>Date de la séance : <?= htmlspecialchars($date, ENT_QUOTES, 'UTF-8') ?></p>
@@ -83,25 +87,47 @@
             <?php endif; ?>
 
             <label for="prenom">Prénom:</label>
-            <input id="prenom" type="text" name="prenom" value="<?= htmlspecialchars($prenom, ENT_QUOTES, 'UTF-8') ?>" required>
+            <input id="prenom" type="text" name="prenom" maxlength="100" value="<?= htmlspecialchars($prenom, ENT_QUOTES, 'UTF-8') ?>" required>
             <?php if (isset($erreurs['prenom'])): ?>
                 <p class="erreur"><?= htmlspecialchars($erreurs['prenom'], ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>
 
             <label for="nom">Nom:</label>
-            <input id="nom" type="text" name="nom" value="<?= htmlspecialchars($nom, ENT_QUOTES, 'UTF-8') ?>" required>
+            <input id="nom" type="text" name="nom" maxlength="255" value="<?= htmlspecialchars($nom, ENT_QUOTES, 'UTF-8') ?>" required>
             <?php if (isset($erreurs['nom'])): ?>
                 <p class="erreur"><?= htmlspecialchars($erreurs['nom'], ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>
 
-            <label for="email">Adresse e-mail:</label>
-            <input id="email" type="text" name="email" value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>" required>
+            <label for="email">Adresse e-mail du compte:</label>
+            <input id="email" type="email" name="email" maxlength="254" value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>" required>
             <?php if (isset($erreurs['email'])): ?>
                 <p class="erreur"><?= htmlspecialchars($erreurs['email'], ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>
 
+            <label for="mot_de_passe">Mot de passe du compte :</label>
+            <input id="mot_de_passe" type="password" name="mot_de_passe" minlength="8" maxlength="72" autocomplete="current-password" required>
+            <?php if (isset($erreurs['mot_de_passe'])): ?>
+                <p class="erreur"><?= htmlspecialchars($erreurs['mot_de_passe'], ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
+            <p>Un compte sera créé si cette adresse e-mail n’a pas déjà été utilisée ; sinon, utilise son mot de passe.</p>
+
+            <label for="nom_equipe">Nom de l’équipe:</label>
+            <input id="nom_equipe" type="text" name="nom_equipe" maxlength="100" value="<?= htmlspecialchars($nom_equipe, ENT_QUOTES, 'UTF-8') ?>" required>
+            <?php if (isset($erreurs['nom_equipe'])): ?>
+                <p class="erreur"><?= htmlspecialchars($erreurs['nom_equipe'], ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
+
+            <label for="nb_participants">Nombre de participants:</label>
+            <input id="nb_participants" type="number" name="nb_participants" min="1" max="4294967295" value="<?= htmlspecialchars((string) $nb_participants, ENT_QUOTES, 'UTF-8') ?>" required>
+            <?php if (isset($erreurs['nb_participants'])): ?>
+                <p class="erreur"><?= htmlspecialchars($erreurs['nb_participants'], ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
+
             <?php if (isset($erreurs['disponibilites'])): ?>
                 <p class="erreur"><?= htmlspecialchars($erreurs['disponibilites'], ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
+            <?php if (isset($erreurs['enregistrement'])): ?>
+                <p class="erreur" role="alert"><?= htmlspecialchars($erreurs['enregistrement'], ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>
             <button type="submit">Envoyer la réservation</button>
         </fieldset>
