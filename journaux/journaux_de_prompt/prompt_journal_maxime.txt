@@ -243,3 +243,9 @@
 **Maxime :** « pour les journaux garde la version la plus complète et les scripts garde le plus long également »
 
 **Assistant IA :** J’ai résolu les conflits : conservé le journal Maxime le plus complet (239 lignes plutôt que 233), gardé le journal consolidé d’Honoré au nouvel emplacement (plus complet que l’ancienne version de 1 437 lignes), et choisi la version la plus longue du README Linux (130 lignes plutôt que 128). L’ancien chemin du journal d’Honoré reste supprimé conformément à son déplacement. `git ls-files -u` ne signale plus de conflit non résolu.
+
+## 2026-12-17 16:43 (UTC+01:00)
+
+**Maxime :** « pourtant quand j'écrit git merge main on me dit already up to date, mais la pr est toujours bloquée »
+
+**Assistant IA :** J’ai vérifié la PR #5 : GitHub compare `main` au commit distant `serveur_linux` `4a0ebed`, dont l’état de fusion est `dirty` (conflit). Le commit local `13d8fec` contient déjà `main` et fusionne le dernier commit distant, mais il n’a pas été poussé; `serveur_linux` est en avance de 37 commits sur `origin/serveur_linux`. Les deux checks GitHub visibles réussissent et aucun avis de review n’est enregistré. Ainsi, `git merge main` dit « already up to date » parce que `main` est déjà dans l’historique local; la PR reste bloquée parce que GitHub n’a pas encore reçu le commit local de résolution.
