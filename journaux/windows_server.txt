@@ -96,3 +96,5 @@ dans la FLZ créer un enregistrement linux pointant vers l'ip 192.168.10.2
 créer les 2 aliasses intranet et extranet pointant vers derniere.minute.lan sur linux
 
 Mot de passe HTTP\intranet.derniere.minute.lan: 1motDEpasseLONG
+
+tentative de connection avec le serveur linux par rapport a l'intranet
