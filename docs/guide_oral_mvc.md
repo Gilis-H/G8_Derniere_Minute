@@ -193,14 +193,14 @@ $this->bd->prepare('UPDATE Seance SET id_mallette = ? WHERE id_seance = ?')
 
 ## 5. Préparer la démonstration
 
-Sur une base de test, suivre le [guide de préparation](preparation.md). Pour XAMPP, le [lanceur local](scripts/local/lancer.ps1) associe chaque compte au premier employé de son rôle par identifiant. Les écritures touchent la base configurée.
+Sur une base de test, suivre le [guide de préparation](preparation.md). Utiliser deux sessions du domaine avec des employés de test autorisés. Les écritures touchent la base configurée.
 
-1. Ouvrir Préparation avec `atelier` et Responsable avec `responsable` dans une fenêtre privée. Choisir une séance affectée à ce responsable. Les [séances de test](scripts/db/insert_seances_test.sql) sont réparties entre deux responsables.
+1. Ouvrir Préparation avec un préparateur et Responsable avec un responsable dans leurs sessions respectives. Choisir une séance affectée à ce responsable. Les [séances de test](scripts/db/insert_seances_test.sql) sont réparties entre deux responsables.
 2. Contrôler le matériel. Une énigme doit disposer d’au moins un accessoire et d’un exemplaire conforme de chaque matériel requis, identifié par son nom. Pour le message invisible, montrer le cas de la lampe UV et du stylo.
 3. Créer une mallette, la choisir à 14 h et observer l’autre sélecteur de 14 h. Confirmer puis recharger la page Responsable.
 4. Signaler un défaut sur un accessoire de cette mallette. Recharger la fiche et montrer l’alerte. Rétablir l’état initial du matériel de test.
 
-**Limites à annoncer** — Le responsable consulte les données après rechargement. L’affectation est confirmée par le préparateur. Le bouton de confirmation propre au responsable reste à développer. Le test local vérifie les comptes Apache, pas l’authentification Kerberos du domaine.
+**Limites à annoncer** — Le responsable consulte les données après rechargement. L’affectation est confirmée par le préparateur. Le bouton de confirmation propre au responsable reste à développer. Vérifier le SSO sur un poste du domaine.
 
 Pour rejouer les contrôles automatisés depuis la racine du dépôt sous Windows, exécuter la commande suivante.
 

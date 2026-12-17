@@ -1,6 +1,5 @@
 <p class="rubrique">Intranet / Responsable d’équipe</p>
 <h2>Mes séances</h2>
-<?php if ($demo): ?><p class="notice">Démo locale · <a href="preparation.php">Retour à la préparation</a></p><?php endif ?>
 <?php if ($erreur): ?>
     <p role="alert"><?= texte($erreur) ?></p>
 <?php elseif (!$fiche['seances']): ?>

@@ -4,14 +4,11 @@ require __DIR__ . '/../config/preparation.php';
 $titre = 'Préparation';
 $lienAccueil = 'preparation.php';
 try {
-    [$bd, $login] = connexionAtelier($demo, false);
+    [$bd, $login] = connexionIntranet();
     $modele = new PreparationModele($bd, $login);
     $controleur = new PreparationController(new PreparationService($modele));
     $fiche = $controleur->traiter($_SERVER['REQUEST_METHOD'], $_GET, $_POST, $jeton);
     if (isset($fiche['redirection'])) {
-        if ($demo) {
-            PreparationDemo::conserver($bd);
-        }
         $_SESSION['message_atelier'] = $fiche['message'];
         header('Location: preparation.php' . $fiche['redirection'], true, 303);
         exit;

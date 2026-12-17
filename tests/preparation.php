@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../app/controllers/PreparationController.php';
-require __DIR__.'/../app/models/PreparationDemo.php';
 
 function verifier(bool $ok, string $test): void
 {
@@ -22,9 +21,9 @@ function refuser(callable $action, string $test): void
     throw new RuntimeException($test);
 }
 
-$_SESSION = [];
-$bd = PreparationDemo::ouvrir();
-$service = new PreparationService(new PreparationModele($bd, 'demo'));
+$bd = new PDO('sqlite::memory:');
+$bd->exec(file_get_contents(__DIR__ . '/preparation.sql'));
+$service = new PreparationService(new PreparationModele($bd, 'prep_test'));
 $controleur = new PreparationController($service);
 refuser(fn() => new PreparationModele($bd, 'animation'), 'Rôle incorrect');
 refuser(fn() => $controleur->traiter('POST', [], [], 'secret'), 'Jeton absent');
@@ -69,11 +68,9 @@ $bd->exec('UPDATE Reservation SET id_creneau=1 WHERE id_reservation=3');
 refuser(fn() => $service->confirmer([3 => ['nouvelle' => 1, 'ancienne' => 1]]), 'Chevauchement');
 $service->controler(4, false);
 refuser(fn() => $service->confirmer([2 => ['nouvelle' => $id, 'ancienne' => $id]]), 'Mallette invalide');
-PreparationDemo::conserver($bd);
-$bd = PreparationDemo::ouvrir();
 $r = (new PreparationModele($bd, 'animation', true))->inventaire();
-verifier((int)$r['seances'][2]['id_mallette'] === $id && !$r['mallettes'][$id]->valide(), 'Défaut visible après rechargement');
-$service = new PreparationService(new PreparationModele($bd, 'demo'));
+verifier((int)$r['seances'][2]['id_mallette'] === $id && !$r['mallettes'][$id]->valide(), 'Défaut visible par le responsable après relecture');
+$service = new PreparationService(new PreparationModele($bd, 'prep_test'));
 $remplacement = $service->creer(2, [4], []);
 $service->confirmer([2 => ['nouvelle' => $remplacement, 'ancienne' => $id]]);
 verifier((int)$service->consulter()['seances'][2]['id_mallette'] === $remplacement, 'Remplacement confirmé');

@@ -1,7 +1,4 @@
 <p class="rubrique">Intranet / Préparation</p>
-<?php if ($demo): ?>
-    <p class="notice">Démo locale · Données fictives en session · <a href="responsable.php">Vue du responsable</a></p>
-<?php endif ?>
 <?php if ($erreur): ?>
     <p role="alert"><?= texte($erreur) ?></p>
     <a href="preparation.php">Retour aux séances</a>

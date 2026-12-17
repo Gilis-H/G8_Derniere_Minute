@@ -4,7 +4,7 @@ require __DIR__ . '/../config/preparation.php';
 $titre = 'Responsable d’équipe';
 $lienAccueil = 'responsable.php';
 try {
-    [$bd, $login] = connexionAtelier($demo, true);
+    [$bd, $login] = connexionIntranet();
     $fiche = (new PreparationModele($bd, $login, true))->inventaire();
 } catch (Throwable $e) {
     $erreur = erreurAtelier($e);
