@@ -7,7 +7,7 @@ try {
     [$bd, $login] = connexionIntranet();
     $fiche = (new PreparationModele($bd, $login, true))->inventaire();
 } catch (Throwable $e) {
-    $erreur = erreurAtelier($e);
+    $erreur = erreurIntranet($e);
 }
 ob_start();
 require __DIR__ . '/../views/VueResponsable.php';

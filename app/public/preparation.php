@@ -9,14 +9,14 @@ try {
     $controleur = new PreparationController(new PreparationService($modele));
     $fiche = $controleur->traiter($_SERVER['REQUEST_METHOD'], $_GET, $_POST, $jeton);
     if (isset($fiche['redirection'])) {
-        $_SESSION['message_atelier'] = $fiche['message'];
+        $_SESSION['message_preparation'] = $fiche['message'];
         header('Location: preparation.php' . $fiche['redirection'], true, 303);
         exit;
     }
-    $message = $_SESSION['message_atelier'] ?? null;
-    unset($_SESSION['message_atelier']);
+    $message = $_SESSION['message_preparation'] ?? null;
+    unset($_SESSION['message_preparation']);
 } catch (Throwable $e) {
-    $erreur = erreurAtelier($e);
+    $erreur = erreurIntranet($e);
 }
 ob_start();
 require __DIR__ . '/../views/VuePreparation.php';

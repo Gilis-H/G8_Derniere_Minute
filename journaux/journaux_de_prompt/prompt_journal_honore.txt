@@ -4873,3 +4873,44 @@ J’ai supprimé les comptes locaux `atelier` et `responsable`, leur fichier d�
 Les 33 tests passent. PHP refuse les deux anciens identifiants avec le code 403. Le SSO réel reste à tester sur le domaine.
 
 **Le serveur de test écoute encore sur le port 8081.** Windows a refusé son arrêt. Pour le fermer, utilise **Ctrl+C** dans le terminal qui exécutait `lancer.ps1`.
+
+—— Tour 242 ——
+Honoré :
+va voir sur github, j'ai lancé le merge de web/optimisation_adaptation sur wip/2026-12-14
+et y'a un conflit, analyse le conflit
+
+Assistant IA (suivi) :
+Je vais vérifier la PR sur GitHub, puis reproduire la fusion en lecture seule pour identifier les fichiers en conflit et les changements à préserver de chaque côté.
+
+Assistant IA (suivi) :
+GitHub confirme que la PR nº 3 est bloquée. La simulation sur les deux commits exacts révèle deux conflits, dans le service de réservation et le script de création de la base. Je vais comparer leurs effets sur les quatre pages.
+
+Assistant IA :
+La [PR nº 3](https://github.com/Gilis-H/G8_Derniere_Minute/pull/3) est ouverte et bloquée. J’ai reproduit la fusion dans une copie temporaire. **Deux fichiers sont en conflit, avec quatre blocs à résoudre.**
+
+| Fichier | Version à conserver |
+|---|---|
+| `app/services/reservation_service.php` | `wip/2026-12-14` |
+| `docs/scripts/db/creer_base_escape_game.sql` | `web/optimisation_adaptation` |
+
+**Service PHP.** Le seul bloc en conflit contient l’import de `ReservationStatutValidator` et la déclaration de `ReservationStatutEnregistrementException`. L’accueil utilise les deux. J’ai vérifié qu’en gardant ce bloc, le fichier fusionné correspond à celui de WIP et conserve aussi la signature attendue pour l’enregistrement avec mot de passe.
+
+**Base MariaDB.** Les deux branches ont créé le même fichier. Un bloc concerne le commentaire d’en-tête. Les deux autres sont nécessaires à Préparation. Il faut garder `Mallette.id_scenario` et sa clé étrangère, ainsi que `Seance.id_mallette` nullable pour pouvoir préparer une séance avant de lui affecter une mallette.
+
+**Point à vérifier après la fusion.** La validation à l’accueil met à jour la réservation. Je n’ai trouvé aucun `INSERT INTO Seance` dans le code PHP fusionné. Sans création de séance par un autre mécanisme, une réservation validée restera absente du planning.
+
+Je n’ai modifié aucune branche ni résolu la PR sur GitHub.
+
+—— Tour 243 ——
+Honoré :
+de plus tu n'as pas retiré toutes les instances des tryout "atelier"
+
+Assistant IA (suivi) :
+Je vais rechercher `atelier` dans ta branche et dans le résultat simulé de la fusion, puis retirer les traces des essais locaux en préservant les journaux historiques.
+
+Assistant IA :
+J’avais laissé sept références à `atelier` dans trois fichiers PHP. J’ai renommé la fonction de gestion des erreurs, la clé de session et le libellé des logs. Ces références ne permettaient plus de se connecter.
+
+J’ai vérifié qu’il ne reste aucune occurrence de `atelier` dans les fichiers suivis hors journaux. Les 33 tests passent.
+
+Les modifications sont locales. La PR nº 3 n’a pas encore été mise à jour.

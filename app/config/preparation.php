@@ -31,13 +31,13 @@ function texte(mixed $valeur): string
     return htmlspecialchars((string)$valeur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function erreurAtelier(Throwable $e): string
+function erreurIntranet(Throwable $e): string
 {
     if ($e instanceof DomainException) {
         http_response_code($e->getCode() === 403 ? 403 : 422);
         return $e->getMessage();
     }
     http_response_code(500);
-    error_log('Atelier : ' . get_class($e) . ' / ' . $e->getCode());
+    error_log('Intranet : ' . get_class($e) . ' / ' . $e->getCode());
     return 'Inventaire indisponible. Vérifie la configuration et le schéma MariaDB.';
 }
