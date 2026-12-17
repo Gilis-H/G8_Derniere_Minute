@@ -87,12 +87,35 @@ class ReservationService
             throw new InvalidArgumentException('Les données de réservation doivent être un tableau.');
         }
 
-        $champs = array('prenom', 'nom', 'email', 'date', 'creneau', 'scenario');
+        $champs = array(
+            'prenom',
+            'nom',
+            'email',
+            'date',
+            'creneau',
+            'scenario',
+            'nom_equipe',
+            'nb_participants'
+        );
 
         foreach ($champs as $champ) {
-            if (!isset($donneesValidees[$champ]) || !is_string($donneesValidees[$champ]) || trim($donneesValidees[$champ]) === '') {
+            if (!isset($donneesValidees[$champ])) {
                 throw new InvalidArgumentException('Les données validées doivent contenir le champ ' . $champ . '.');
             }
+        }
+
+        foreach (array('prenom', 'nom', 'email', 'creneau', 'scenario', 'nom_equipe') as $champ) {
+            if (!is_string($donneesValidees[$champ]) || trim($donneesValidees[$champ]) === '') {
+                throw new InvalidArgumentException('Le champ ' . $champ . ' doit être une chaîne non vide.');
+            }
+        }
+
+        if (
+            !is_int($donneesValidees['nb_participants'])
+            || $donneesValidees['nb_participants'] < 1
+            || $donneesValidees['nb_participants'] > 4294967295
+        ) {
+            throw new InvalidArgumentException('Le nombre de participants doit être un entier supérieur à zéro.');
         }
 
         if (!$this->dateEstValide($donneesValidees['date'])) {
@@ -105,14 +128,18 @@ class ReservationService
             $donneesValidees['email'],
             $donneesValidees['date'],
             $donneesValidees['creneau'],
-            $donneesValidees['scenario']
+            $donneesValidees['scenario'],
+            null,
+            'en_attente',
+            $donneesValidees['nom_equipe'],
+            $donneesValidees['nb_participants']
         );
     }
 
     /**
      * Délègue l'enregistrement au modèle et renvoie son résultat au contrôleur.
      */
-    public function enregistrerSiDisponible($reservation)
+    public function enregistrerSiDisponible($reservation, $motDePasse)
     {
         if (!$this->modeleDisponible()) {
             throw new LogicException('Le modèle de réservation n’est pas configuré.');
@@ -122,7 +149,11 @@ class ReservationService
             throw new InvalidArgumentException('Une entité Reservation est requise.');
         }
 
-        $resultat = $this->reservationModele->enregistrerSiDisponible($reservation);
+        if (!is_string($motDePasse) || $motDePasse === '') {
+            throw new InvalidArgumentException('Un mot de passe est requis pour enregistrer le client.');
+        }
+
+        $resultat = $this->reservationModele->enregistrerSiDisponible($reservation, $motDePasse);
 
         if (!is_bool($resultat)) {
             throw new UnexpectedValueException('Le modèle doit renvoyer un résultat booléen.');

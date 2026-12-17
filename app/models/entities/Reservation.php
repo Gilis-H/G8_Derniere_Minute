@@ -10,11 +10,24 @@ class Reservation
     private $scenario;
     private $id;
     private $statut;
+    private $nomEquipe;
+    private $nombreParticipants;
 
     /**
      * Reçoit les données validées d'une réservation et ses métadonnées si elle existe déjà.
      */
-    public function __construct($prenom, $nom, $email, $date, $creneau, $scenario, $id = null, $statut = 'en_attente')
+    public function __construct(
+        $prenom,
+        $nom,
+        $email,
+        $date,
+        $creneau,
+        $scenario,
+        $id = null,
+        $statut = 'en_attente',
+        $nomEquipe = '',
+        $nombreParticipants = 1
+    )
     {
         $this->prenom = $prenom;
         $this->nom = $nom;
@@ -24,6 +37,8 @@ class Reservation
         $this->scenario = $scenario;
         $this->id = $id;
         $this->statut = $statut;
+        $this->nomEquipe = $nomEquipe;
+        $this->nombreParticipants = $nombreParticipants;
     }
 
     /** Expose le prénom à la vue et à ReservationModele pour l'enregistrement. */
@@ -78,6 +93,18 @@ class Reservation
     public function definirStatut($statut)
     {
         $this->statut = $statut;
+    }
+
+    /** Expose le nom d'équipe utilisé lors de la création de la réservation. */
+    public function getNomEquipe()
+    {
+        return $this->nomEquipe;
+    }
+
+    /** Expose le nombre de participants enregistré avec la réservation. */
+    public function getNombreParticipants()
+    {
+        return $this->nombreParticipants;
     }
 
     /** Exporte les données de l'entité en tableau, notamment pour ReservationModele. */
