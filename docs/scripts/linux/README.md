@@ -1,5 +1,7 @@
 # Dernière Minute sur AlmaLinux 9
 
+Après l'installation des sites et de MySQL, consulter [Sauvegarde quotidienne et restauration](SAUVEGARDES.md).
+
 Ce guide prépare un serveur **dédié et neuf** avec systemd, Apache, PHP-FPM, MySQL et firewalld. Les scripts installent des pages de test. L'application MVC sera transférée plus tard. Le SSO Kerberos protège uniquement l'intranet. Lire aussi [le guide Active Directory](SSO.md).
 
 ## 1. Vérifier les paramètres

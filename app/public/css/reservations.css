@@ -1,0 +1,62 @@
+@import url("preparation.css");
+
+/* Réservation et accueil partagent les cartes et contrôles de l'intranet. */
+main { overflow-wrap: anywhere }
+fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 1.25rem;
+    background: white;
+    border: 1px solid #d5e0e5;
+    border-radius: .75rem;
+}
+legend { float: left; width: 100%; margin-bottom: 1rem; padding: 0; font-size: 1.2rem; font-weight: 700 }
+.champs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+    clear: both;
+}
+.large, .champs > button, .champs > .erreur { grid-column: 1 / -1 }
+.champs > button { justify-self: end; margin-top: .25rem }
+.champs > p { margin: 0; align-self: center }
+.champs > p:not(.erreur) { color: #35535d }
+label { font-weight: 600 }
+.champ label { display: block; margin-bottom: .35rem }
+.champ input, .champ select {
+    width: 100%;
+    min-width: 0;
+    height: 3rem;
+    background: white;
+    border: 1px solid #bccdd2;
+    border-radius: .55rem;
+    padding: .6rem .8rem;
+    font: inherit;
+}
+input, select { color: inherit }
+:focus-visible { outline: 3px solid #147c75; outline-offset: 3px }
+.erreur { color: #942a19; font-weight: 600 }
+
+/* Accueil sur poste de travail */
+main:has(.suivi) { width: min(96%, 1500px) }
+.suivi { overflow-x: auto; margin-top: 1.25rem; border: 1px solid #d5e0e5; border-radius: .75rem; background: white }
+.suivi table { border-collapse: collapse; width: 100%; min-width: 1030px; font-size: .94rem }
+.suivi th, .suivi td { padding: .9rem .65rem; text-align: left; vertical-align: middle }
+.suivi thead { background: #153341; color: white; white-space: nowrap }
+.suivi tbody tr + tr { border-top: 1px solid #d5e0e5 }
+.suivi tbody tr:is(:hover, :focus-within) { background: #eff9f7 }
+.suivi small { display: block; font-size: .87rem; font-weight: 500 }
+.suivi td:nth-child(2), .statut { white-space: nowrap }
+.suivi td:nth-child(3), .suivi td:nth-child(4) { min-width: 9rem; max-width: 18rem }
+.suivi td:nth-child(5) { text-align: center }
+.suivi form { display: flex; gap: .5rem }
+.suivi :is(select, button) { width: auto; padding: .55rem .65rem }
+.statut { padding: .25rem .75rem; border-radius: 2rem; background: #e3eaec; font-size: .9rem; font-weight: 600 }
+.validee { color: #125541; background: #cef2df }
+.en_attente { color: #704700; background: #fff1cd }
+.refusee, .annulee { color: #942a19; background: #ffe0db }
+
+@media (max-width: 600px) {
+    .champs { grid-template-columns: minmax(0, 1fr); gap: .8rem }
+    fieldset { padding: 1rem }
+}

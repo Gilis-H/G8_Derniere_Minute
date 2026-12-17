@@ -237,3 +237,9 @@
 **Maxime :** « à quoi sert trim($date) ? »
 
 **Assistant IA :** Dans `ReservationValidator::validerDate()`, `trim($date)` enlève les espaces et caractères blancs au début et à la fin de la valeur reçue avant de vérifier son format. Par exemple, `" 2026-12-17 "` devient `"2026-12-17"`. Il ne modifie pas les espaces à l’intérieur de la date; ensuite, `DateTime::createFromFormat()` vérifie que la valeur correspond bien au format attendu.
+
+## 2026-12-17 16:25 (UTC+01:00)
+
+**Maxime :** « pour les journaux garde la version la plus complète et les scripts garde le plus long également »
+
+**Assistant IA :** J’ai résolu les conflits : conservé le journal Maxime le plus complet (239 lignes plutôt que 233), gardé le journal consolidé d’Honoré au nouvel emplacement (plus complet que l’ancienne version de 1 437 lignes), et choisi la version la plus longue du README Linux (130 lignes plutôt que 128). L’ancien chemin du journal d’Honoré reste supprimé conformément à son déplacement. `git ls-files -u` ne signale plus de conflit non résolu.
