@@ -452,3 +452,287 @@ Assistant IA : J’ai vérifié le dépôt et le journal : aucun conflit Git non
 Assistant IA : J’ai expliqué que le plan de partitionnement proposé totalise environ 62,6 Gio et ne tient pas sur le disque de 40 Gio. L’état relevé est UEFI, LVM et XFS, avec des volumes `/` de 20 Gio et `/var` de 14 Gio; j’ai déconseillé de repartitionner, car les systèmes XFS existants ne se réduisent pas simplement. Pour LDAP, les professeurs ont seulement indiqué qu’il n’était pas installé. Le référentiel technique transmis ne le demande pas explicitement; il reste à déterminer s’ils attendent une connexion Linux à l’Active Directory existant ou un serveur OpenLDAP local. J’ai recommandé de ne pas créer un annuaire séparé sans précision.
 
 Assistant IA : Les essais Windows ont confirmé que les noms intranet et extranet résolvent tous deux vers `192.168.10.2`, que TCP/443 est joignable et que l’extranet répond HTTP 200. L’intranet répond HTTP 403, cohérent avec son accès fermé avant validation du SSO et avec les restrictions réseau prévues. Le test utilisait `curl -k`, qui ne valide pas la confiance du certificat auto-signé. La sortie du pare-feu montrait `firewalld` actif, aucune unité systemd en échec et `httpd -t` avec `Syntax OK`, mais le service SSH était encore listé comme ouvert dans la zone `public`; la restriction SSH doit être terminée prudemment avec une seconde session d’administration ouverte. Nolan précise que le script de sauvegarde automatique a été lancé; l’état de cron reste à vérifier.
+
+---
+Date : 2026-12-17
+09:07 Nolan : Il demande comment télécharger depuis GitHub, sur le serveur Linux, les fichiers de base de données dans `docs/scripts/db`.
+
+Assistant IA : J’ai identifié le dépôt `Gilis-H/G8_Derniere_Minute` et la révision `61f4bef409d018633108cf250b4935baecd5410d`, puis fourni une commande `curl` pour télécharger `creer_base_escape_game.sql`, `insert_items.sql`, `insert_employes.sql` et `migrer_employes_equipes.sql`. La commande télécharge seulement les fichiers et n’exécute aucun SQL; j’ai averti de ne pas lancer `04_base.sh` avant d’avoir vérifié l’état de la base.
+
+09:08 Nolan : Il explique que, lorsqu’il est sur le sous-réseau du serveur, ni son PC ni le serveur n’ont Internet.
+
+Assistant IA : J’ai proposé de télécharger les fichiers sur son PC lorsque celui-ci a Internet, puis de les transférer vers Linux par SSH/SCP lorsqu’il est connecté au réseau du serveur. J’ai suggéré un dossier temporaire `~/dm/scripts/db-from-github` pour éviter d’écraser des SQL existants et précisé que le transfert n’importe rien dans MariaDB.
+
+09:09 Nolan : Il demande si `04_base.sh` est compatible avec les fichiers SQL envoyés.
+
+Assistant IA : J’ai constaté que le script 04 n’était pas présent dans la copie locale consultée et comparé les SQL de la révision `insert_db`. J’ai demandé de vérifier le script réel et signalé que des versions récentes du dépôt ont un schéma différent, notamment `Fonction` et `id_ad`, tandis que la révision téléchargée utilise `Fonction_employe` et `identifiant_suggere`.
+
+09:11 Nolan : Il colle le contenu de `04_base.sh`. Le script cherche les trois fichiers dans le dossier `../db`, refuse toute base `escape_game` existante, importe dans l’ordre création du schéma, items, employés, puis compte les employés, énigmes et accessoires.
+
+Assistant IA : J’ai confirmé que ce script est compatible avec les trois SQL téléchargés de la même révision, à condition de les placer dans `~/dm/scripts/db/`. L’ordre items avant employés est conforme à ce schéma. J’ai rappelé de ne pas exécuter la migration avec une installation fraîche et de vérifier d’abord que `escape_game` n’existe pas.
+
+09:14 Nolan : Il précise avoir placé les SQL dans `db`, pas `db-from-github`.
+
+Assistant IA : J’ai confirmé que l’emplacement correspond au chemin attendu par 04 si les trois noms de fichiers sont exacts et qu’ils sont bien sous `~/dm/scripts/db/`. J’ai rappelé que le script s’arrêtera si la base existe déjà.
+
+09:19 Nolan : Il indique que `04_base.sh` a fonctionné.
+
+Assistant IA : J’ai félicité Nolan et indiqué que les compteurs attendus sont 35 employés, 11 énigmes et 15 accessoires. J’ai conseillé de ne pas relancer 04 et de faire une sauvegarde après la réinstallation.
+
+09:19 Nolan : Il demande la commande pour vérifier le DNS du serveur Linux.
+
+Assistant IA : J’ai proposé `getent ahostsv4` pour les noms intranet/extranet et `dig @192.168.10.3 ... A +short` pour interroger directement le DNS Windows, avec `192.168.10.2` comme réponse attendue.
+
+09:25 Nolan : Il joint une capture où `getent ahostsv4 intranet.derniere.minute.lan` affiche trois lignes de sockets, toutes avec l’adresse `192.168.10.2`.
+
+Assistant IA : J’ai confirmé que la résolution fonctionne et expliqué que les lignes `STREAM`, `DGRAM` et `RAW` correspondent à différents types de socket pour la même adresse, pas à trois enregistrements DNS.
+
+09:26 Nolan : Il demande s’il faut entrer manuellement l’adresse IP du Windows Server, qui fournit DNS et DHCP.
+
+Assistant IA : J’ai distingué DNS et DHCP : Linux peut utiliser `192.168.10.3` comme DNS AD, mais il n’a pas à configurer l’adresse du serveur DHCP pour résoudre les noms. J’ai demandé de vérifier le DNS effectivement utilisé avec `nmcli` et `/etc/resolv.conf`.
+
+09:29 Nolan : Il colle `/etc/resolv.conf`, généré par NetworkManager, avec `search mshome.net` et `nameserver 192.168.240.1`.
+
+Assistant IA : J’ai expliqué que Linux utilise actuellement `192.168.240.1`, et non directement le DNS AD. J’ai proposé de tester le DNS AD par `dig @192.168.10.3` avant toute modification et demandé le nom du profil NetworkManager actif.
+
+09:30 Nolan : Il envoie un caractère isolé.
+
+Assistant IA : J’ai indiqué que le message semblait incomplet et demandé les sorties des tests DNS. Nolan annule la demande de clarification.
+
+09:46 Nolan : Il signale que le Windows Server peut pinguer Linux, mais pas l’inverse.
+
+Assistant IA : J’ai distingué ICMP du DNS et demandé de vérifier la route vers `192.168.10.3`, de pinguer via `eth0` et d’interroger le DNS AD directement.
+
+09:49 Nolan : Il colle l’échec du ping Linux vers `192.168.10.3` (« Destination Host Unreachable »), indique que `iproute` est une commande inconnue, puis montre la route par défaut via `192.168.10.1 dev eth0` et la route connectée `192.168.10.0/29`.
+
+Assistant IA : J’ai précisé que `ip route` est la bonne commande et que la route semble correcte, mais que l’erreur d’inaccessibilité depuis `192.168.10.2` suggère un échec de résolution ARP/couche 2 plutôt qu’un simple ping filtré. J’ai proposé de vérifier `ip neigh` et l’adresse/préfixe Windows.
+
+09:54 Nolan : Il demande d’oublier ce problème pour le moment et indique avoir corrigé le domaine dans `config.sh` sur GitHub, puis veut envoyer le fichier sur Linux.
+
+Assistant IA : J’ai donné les commandes PowerShell pour télécharger `config.sh` depuis la branche `insert_db` avec `curl.exe`, le transférer sous un nom temporaire par SCP, comparer avec `diff -u`, sauvegarder l’ancien puis remplacer le fichier. J’ai précisé d’adapter le nom de branche si nécessaire.
+
+10:06 Nolan : Il précise avoir remplacé `www.derniere.minute.lan` par `derniere.minute.lan` et demande comment vérifier le changement après l’exécution du script.
+
+Assistant IA : J’ai proposé de contrôler `DOMAINE_AD`, la keytab installée, les directives de `/etc/httpd/dm-intranet.inc`, la syntaxe Apache et l’état du service. J’ai indiqué de tester depuis un poste du domaine sur un VLAN autorisé et expliqué que le poste d’administration `192.168.10.5` peut rester refusé.
+
+10:07 Nolan : Il indique qu’il lui manque la keytab.
+
+Assistant IA : J’ai expliqué que la keytab doit être créée par l’administrateur AD sur Windows Server, avec le SPN du site intranet et un compte de service dédié, puis transférée de manière protégée vers Linux. J’ai rappelé que `ktpass` peut changer le mot de passe du compte.
+
+10:44 Nolan : Il demande les étapes détaillées que le responsable AD doit suivre pour obtenir la keytab.
+
+Assistant IA : J’ai fourni la procédure : vérifier `DNSRoot` et le SPN `HTTP/intranet.derniere.minute.lan`, créer/confirmer le compte `svc_dm_http`, exécuter `ktpass` avec le realm DNS et AES256, vérifier le SPN et l’existence du fichier, puis transférer la keytab sans l’exposer ni la versionner.
+
+10:47 Nolan : Le responsable AD rapporte que `setspn -F -Q` trouve déjà le SPN.
+
+Assistant IA : J’ai conseillé de ne pas lancer `ktpass` ni ajouter un doublon avant d’identifier le propriétaire du SPN; `ktpass` peut changer le mot de passe et invalider une keytab.
+
+10:48 Nolan : Il demande comment accéder au contrôleur de domaine.
+
+Assistant IA : J’ai indiqué que le contrôleur est le Windows Server `192.168.10.3`, accessible via la console Hyper-V ou RDP si déjà autorisé, et fourni les commandes PowerShell pour rechercher le domaine et le SPN. J’ai déconseillé d’ouvrir RDP uniquement pour ce diagnostic.
+
+10:49 Nolan : Il demande si le propriétaire du SPN pourrait être `svc_dm_http`.
+
+Assistant IA : J’ai confirmé que c’est possible et demandé de vérifier le résultat de `setspn`; si le compte est déjà propriétaire, il ne faut pas réajouter le SPN.
+
+10:51 Nolan : Il colle le résultat : le SPN `HTTP/intranet.derniere.minute.lan` est associé à `CN=svc_dm_http,CN=Users,...`.
+
+Assistant IA : J’ai confirmé le propriétaire. J’ai expliqué que la keytab peut être générée si le compte est dédié au service et que le changement de mot de passe est coordonné, puis fourni la commande `ktpass` adaptée.
+
+10:52 Nolan : Il demande comment vérifier si le compte est réservé à Apache.
+
+Assistant IA : J’ai proposé des commandes AD en lecture seule pour consulter l’activation, description, SPN, groupes et dernière connexion. J’ai précisé que les attributs seuls ne prouvent pas qu’aucun autre service n’utilise le compte; le responsable AD doit confirmer son usage exclusif.
+
+10:55 Nolan : Le responsable AD montre que `svc_dm_http` est activé, sans description ni dernière connexion affichée, porte le SPN attendu et n’appartient qu’à `Domain Users`.
+
+Assistant IA : J’ai indiqué que ces résultats sont compatibles avec un compte dédié mais ne prouvent pas son usage exclusif. Il faut confirmer que le compte a été créé pour Apache et que son mot de passe peut être changé sans impacter un autre service.
+
+10:56 Nolan : Il confirme que tout est bon et demande la suite.
+
+Assistant IA : J’ai donné les étapes de génération de keytab, de transfert SCP, de vérification Linux avec `klist -k`, de test DNS Kerberos, puis d’exécution de `05_sso.sh` si les contrôles réussissent.
+
+10:58 Nolan : Il colle la réussite de `ktpass`, `Test-Path=True` et la confirmation du SPN. La sortie comprend aussi le matériel cryptographique de la keytab.
+
+Assistant IA : J’ai averti que la clé AES visible dans la sortie doit être traitée comme divulguée, que la keytab ne doit pas être transférée/utilisée et qu’il faut faire tourner le mot de passe du compte puis générer une nouvelle keytab. J’ai précisé que supprimer l’ancien fichier seul ne révoque pas la clé.
+
+11:00 Nolan : Il demande pourquoi la keytab est compromise.
+
+Assistant IA : J’ai expliqué que la sortie exposait la clé AES elle-même, secret contenu dans la keytab et utilisable pour usurper le service, sans prétendre qu’une exploitation a eu lieu.
+
+11:00 Nolan : Il demande s’il peut envoyer la keytab puisque le projet est scolaire.
+
+Assistant IA : J’ai répondu qu’un projet scolaire utilise tout de même un domaine AD réel; la keytab divulguée ne doit pas être envoyée. Une nouvelle clé après rotation peut être transférée.
+
+11:01 Nolan : Il précise que c’est un projet pour l’école.
+
+Assistant IA : J’ai maintenu la recommandation de rotation avant transfert, car le risque porte sur le compte et le domaine réels, pas sur la nature scolaire du projet.
+
+11:01 Nolan : Il demande d’oublier la sécurité et quoi faire avec la keytab.
+
+Assistant IA : J’ai décrit le transfert vers Linux et la vérification avec `klist -k`, tout en précisant d’utiliser la clé régénérée. Nolan précise ensuite qu’il compte utiliser l’ancienne keytab; j’ai donné les commandes de transfert correspondantes, malgré l’avertissement précédent.
+
+11:05 Nolan : Il indique que SSH du Windows Server vers Linux ne fonctionne pas et demande si c’est lié à la clé publique.
+
+Assistant IA : J’ai distingué connectivité TCP et authentification SSH : sans accès au port 22, la clé n’est pas encore vérifiée. J’ai proposé `Test-NetConnection` et expliqué que la clé publique du Windows Server doit correspondre à une clé autorisée sur Linux. J’ai aussi suggéré de transférer par le poste d’administration si le pare-feu le permet.
+
+11:07 Nolan : Il demande comment autoriser d’autres IP que `192.168.10.5` en SSH.
+
+Assistant IA : J’ai indiqué d’autoriser une IP précise plutôt que tout le réseau, de garder la session actuelle et de tester avant toute restriction. J’ai cependant demandé de vérifier d’abord si le service SSH n’était pas déjà ouvert plus largement dans la zone.
+
+11:10 Nolan : Il colle `firewall-cmd --list-all`, où `ssh` apparaît dans `services` avec une règle accept pour `.5` et une règle de journalisation.
+
+Assistant IA : J’ai constaté que le service SSH est ouvert largement dans la zone public; la règle pour `.5` ne restreint pas les autres sources. J’ai recommandé de tester le TCP 22 depuis `.3` avant de modifier le pare-feu.
+
+11:11 Nolan : Il signale que `Test-NetConnection 192.168.10.2 -Port 22` reste bloqué.
+
+Assistant IA : J’ai expliqué qu’un problème de clé ne peut pas causer un échec TCP préalable et demandé des tests port 443, adresses/voisin Windows et SSH avec délai limité.
+
+11:15 Nolan : Il montre depuis Windows Server `192.168.10.3/29` que le TCP 22 et le ping vers Linux échouent, et que le voisin `192.168.10.2` est `Unreachable` avec adresse MAC nulle.
+
+Assistant IA : J’ai identifié un échec de couche 2/ARP, pas un problème de clé SSH. J’ai conseillé de vérifier que les deux VM sont sur le même commutateur/VLAN et de ne pas modifier le pare-feu à ce stade.
+
+11:19 Nolan : Sur Linux, `eth0` est `192.168.10.2/29`, `eth1` est sur le réseau Hyper-V, et `ip neigh show 192.168.10.3` retourne `FAILED`. Il précise que le commutateur externe porte l’adresse hôte `.5`.
+
+Assistant IA : J’ai expliqué que `.5` est l’adresse de l’interface hôte vEthernet, pas celle du commutateur lui-même, et demandé de vérifier les commutateurs/VLAN des cartes VM.
+
+11:22 Nolan : Il précise que chacun utilise un commutateur virtuel externe sur son gestionnaire Hyper-V.
+
+Assistant IA : Après clarification, Nolan indique que les VM sont sur des ordinateurs physiques différents. J’ai expliqué qu’un commutateur externe relie chaque VM au réseau physique de son hôte mais ne garantit pas le même VLAN; j’ai conseillé de vérifier port physique, VLAN et filtrage MAC avec le responsable réseau.
+
+11:24 Nolan : Il transmet la configuration textuelle du switch Alcatel. Celle-ci définit les VLAN 10/20/30/40, les ports, les IP des interfaces VLAN, un relais DHCP et des règles de politique dont `R_DENY_LINUX` vers `192.168.10.2`.
+
+Assistant IA : J’ai relevé que les ports 1/1–1/4 sont prévus pour VLAN 10 et les ports 1/5–1/18 pour VLAN 20. J’ai aussi signalé que `R_DENY_LINUX` semble bloquer tout trafic vers Linux et demandé de vérifier les ports/VLAN et les règles actives sans les modifier immédiatement.
+
+11:27 Nolan : Il demande si le fait que l’interface hôte `vEthernet (externe)` ait l’adresse fixe `192.168.10.5` explique le problème.
+
+Assistant IA : J’ai répondu que cette adresse n’est pas en soi la cause, sous réserve d’absence de doublon, et que la piste principale reste l’affectation du port physique au VLAN.
+
+11:30 Nolan : Il veut tester en branchant son PC hôte sur le VLAN 10 et un autre PC sur un VLAN utilisateur avec un client Windows.
+
+Assistant IA : J’ai validé ce test de séparation, en rappelant que les cartes Hyper-V Untagged héritent du VLAN du port physique et que les VLAN/adresses/DNS du client doivent être vérifiés.
+
+13:18 Nolan : Il colle `show active policy rule`; les règles `R_HTTPS_ACC`, `R_HTTPS_ANI`, `R_HTTPS_PRE` sont actives à priorité 300 devant `R_DENY_LINUX` à priorité 100, mais les compteurs sont encore à zéro.
+
+Assistant IA : J’ai demandé un test client sur TCP 443, puis une nouvelle vérification des compteurs et, si nécessaire, les résultats des contrôles Linux.
+
+13:22 Nolan : Il joint une capture du client en `192.168.20.12/27`, passerelle `192.168.20.1`, où TCP/443 vers Linux échoue.
+
+Assistant IA : J’ai proposé ping de la passerelle, tracert et contrôle des compteurs, puis vérification de l’écoute et du pare-feu Linux. Le ping aboutit, mais tracert ne permet pas de conclure à lui seul.
+
+13:26 Nolan : Il confirme que le client n’arrive toujours pas à établir Test-NetConnection vers Linux.
+
+Assistant IA : J’ai proposé une capture tcpdump sur Linux pendant une tentative client pour distinguer l’absence de trafic d’un problème local.
+
+13:29 Nolan : `tcpdump` est une commande inconnue.
+
+Assistant IA : J’ai indiqué qu’elle est fournie par le paquet `tcpdump` sur AlmaLinux et donné les commandes d’installation puis de capture.
+
+13:34 Nolan : Il exécute la capture filtrée sur `192.168.20.12` pendant le test, mais aucun paquet n’est capturé.
+
+Assistant IA : J’ai expliqué que cela semblait placer le blocage en amont de Linux si le test était bien simultané et que l’adresse source correspondait.
+
+13:36 Nolan : Il précise que son PC est actuellement connecté au VLAN 20.
+
+Assistant IA : J’ai demandé de relever son IP réelle, car le filtre précédent portait spécifiquement sur `.12`.
+
+13:37 Nolan : Il confirme que la SourceAddress était bien `192.168.20.12`.
+
+Assistant IA : J’ai demandé de refaire la capture sur toutes les interfaces et de relever à nouveau les compteurs du switch.
+
+13:40 Nolan : Il recopie la liste détaillée des règles, mais sans compteurs.
+
+Assistant IA : J’ai demandé un test simultané avec capture et un ping du client vers `192.168.10.1`, en précisant que la liste des règles actives ne prouve pas à elle seule le passage des paquets.
+
+13:42 Nolan : Il rapporte une nouvelle capture sans lignes de paquet, avec un résumé de tcpdump indiquant des paquets reçus par le filtre.
+
+Assistant IA : J’ai expliqué que le résumé seul ne confirmait pas que le test HTTPS était effectivement capturé et demandé de garder tcpdump en exécution pendant le test.
+
+13:46 Nolan : Il refait la capture et rapporte encore zéro paquet capturé; le résultat de test simultané n’est pas clair.
+
+Assistant IA : J’ai demandé le ping vers l’interface du switch en VLAN 10 et les compteurs après une seule tentative.
+
+13:47 Nolan : Il indique que le ping aboutit.
+
+Assistant IA : J’ai conclu que le client atteint le switch et demandé les compteurs `Matches` après un test vers le serveur, sans désactiver la règle de refus.
+
+13:49 Nolan : Il fournit les compteurs : `R_HTTPS_ACC` a 29 correspondances et `R_DENY_LINUX` 76; les autres règles sont à zéro.
+
+Assistant IA : J’ai précisé que les compteurs sont cumulatifs et ne prouvent pas à eux seuls que les mêmes paquets ont été autorisés puis refusés. J’ai demandé `show policy rule` et une capture réellement simultanée.
+
+13:53 Nolan : Il colle la liste `show policy rule`; les règles HTTPS sont à priorité 300 avec action `A_ALLOW`, et `R_DENY_LINUX` à priorité 100 avec action `A_DENY`.
+
+Assistant IA : J’ai constaté que la règle HTTPS devrait être évaluée avant le refus général selon les priorités affichées, mais demandé de vérifier le comportement effectif sans désactiver le refus général.
+
+13:56 Nolan : Il montre que les compteurs sont maintenant 35 pour `R_HTTPS_ACC` et 83 pour `R_DENY_LINUX`.
+
+Assistant IA : J’ai répété que ces compteurs agrégés ne permettent pas d’associer les paquets aux actions finales et conseillé de capturer le trafic avant toute modification ACL.
+
+13:57 Nolan : Il demande de vérifier le pare-feu et l’écoute HTTPS.
+
+Assistant IA : J’ai fourni des commandes en lecture seule pour l’état firewalld/httpd, zone active, service HTTPS, écoute sur 443 et syntaxe Apache, ainsi qu’un test curl local de l’extranet.
+
+13:58 Nolan : Il rapporte que firewalld et httpd sont actifs, HTTPS est autorisé, Apache écoute sur `*:443`, `httpd -t` affiche `Syntax OK` et le test local extranet retourne HTTP 200.
+
+Assistant IA : J’ai conclu que les services et le pare-feu local fonctionnent pour le test local; le problème d’accès distant se situe dans le chemin réseau ou la politique du switch.
+
+13:59 Nolan : Il demande ce que le responsable doit faire sur le switch.
+
+Assistant IA : J’ai rédigé un message au responsable décrivant l’échec client, les règles et compteurs, demandant de vérifier l’action effective de l’autorisation HTTPS et le VLAN du port serveur, sans désactiver `R_DENY_LINUX`.
+
+14:01 Nolan : Il demande si le port physique à vérifier est celui de Linux ou de Windows.
+
+Assistant IA : J’ai précisé qu’il s’agit du port du switch relié à l’hôte Hyper-V hébergeant Linux, et qu’il faut vérifier séparément le VLAN du client.
+
+14:03 Nolan : Il précise que Linux et le client sont hébergés sur son PC câblé au VLAN 20, tandis que le Windows Server est hébergé sur le PC physique du responsable du switch.
+
+Assistant IA : J’ai expliqué que le port physique de son PC en VLAN 20 et les cartes Hyper-V Untagged peuvent placer Linux dans le mauvais VLAN malgré son adresse 192.168.10.2. J’ai proposé un trunk VLAN 10/20 ou des cartes/câbles séparés en ports d’accès, avec validation du responsable avant changement.
+
+14:05 Nolan : Il prévoit de déplacer l’hôte Linux sur VLAN 10 et d’héberger un client sur un autre PC branché en VLAN 20/30/40.
+
+Assistant IA : J’ai confirmé que ce test est utile, sous réserve que les ports switch soient des ports d’accès dans les VLAN adéquats, puis demandé de tester TCP 443 sans encore changer l’ACL.
+
+14:14 Nolan : Après déplacement, Test-NetConnection échoue toujours depuis un client distinct `192.168.20.14`. Il colle une capture tcpdump filtrée sur l’ancienne adresse `.12`, qui ne voit aucun paquet.
+
+Assistant IA : J’ai expliqué que le filtre était incorrect pour le client `.14` et demandé de refaire simultanément le test et la capture avec la bonne adresse.
+
+14:15 Nolan : La capture filtrée sur `.14` montre plusieurs SYN du client vers `192.168.10.2:443`, mais aucun SYN-ACK.
+
+Assistant IA : J’ai conclu que la demande arrive sur Linux mais qu’aucune réponse ne semble repartir. J’ai demandé la route de retour, la zone firewalld d’eth0 et une capture sur toutes les interfaces.
+
+14:16 Nolan : `ip route get 192.168.20.14` renvoie via `192.168.240.1 dev eth1 src 192.168.251.117`, tandis qu’eth0 est dans la zone public et HTTPS autorisé.
+
+Assistant IA : J’ai identifié une route de retour asymétrique : Linux reçoit sur eth0 mais répond via eth1. J’ai proposé une route temporaire vers `192.168.20.0/27` via `192.168.10.1 dev eth0`, sans changer la route par défaut d’eth1.
+
+14:18 Nolan : Il montre que `ip route show 192.168.20.0/27` donne `via 192.168.10.1 dev eth0`.
+
+Assistant IA : J’ai demandé de confirmer la route choisie avec `ip route get`, puis de retester le port 443. J’ai signalé que les routes `ip route` peuvent ne pas survivre au redémarrage.
+
+14:20 Nolan : Il demande s’il faut désactiver eth1.
+
+Assistant IA : J’ai déconseillé de désactiver eth1, qui peut fournir la route par défaut; la route spécifique pour le VLAN 20 doit suffire.
+
+14:21 Nolan : Il fournit une capture tcpdump montrant un échange TCP complet : SYN du client, SYN-ACK du serveur, ACK, puis fermeture normale.
+
+Assistant IA : J’ai confirmé que le port 443 est maintenant joignable et que la fermeture correspond au comportement du test. J’ai conseillé de relancer Test-NetConnection et de tester les sites, puis de rendre la route persistante une fois validée.
+
+14:24 Nolan : Il rapporte que le curl extranet retourne HTTP 200 et le curl intranet HTTP 401.
+
+Assistant IA : J’ai expliqué que l’extranet fonctionne et que l’intranet demande une authentification, comportement normal pour curl sans Kerberos. J’ai demandé de tester le ticket et le navigateur depuis le client du domaine.
+
+14:28 Nolan : Il demande une explication du problème.
+
+Assistant IA : J’ai résumé le diagnostic sous forme d’échange : le retour réseau passait par la mauvaise interface, la route spécifique corrige le TCP/443; 200 confirme l’extranet et 401 indique une demande SSO, sans prouver un échec du SSO.
+
+14:28 Nolan : Il demande comment régler le problème pour tous les VLAN.
+
+Assistant IA : J’ai proposé des routes vers les VLAN 20, 30 et 40 via `192.168.10.1 dev eth0`, puis des commandes `ip route get` de vérification. J’ai indiqué que ces routes sont temporaires et fourni les commandes nmcli à consulter pour les rendre persistantes, sans réactiver le profil à distance sans accès de secours.
+
+14:31 Nolan : Il demande si une demande de saisir les identifiants en allant sur l’intranet est normale alors que le SSO est configuré.
+
+Assistant IA : J’ai distingué une boîte de dialogue navigateur, qui suggère que le ticket n’est pas envoyé/accepté, d’un formulaire applicatif, qui peut exister indépendamment du SSO Apache. J’ai conseillé de vérifier le ticket, l’URL, `AuthServerAllowlist`, le certificat et les journaux Apache.
+
+14:54 Nolan : « Peux-tu synchro toute notre conv d’ajd (17/12) avec mon fichier prompt ia stp (ajoute dedans et ne supprime rien stp) »
+
+Assistant IA : J’ai ajouté un récapitulatif thématique au journal. Nolan précise ensuite : « ne fait pas un récapitulatif mais respecte le prompt que je t'avais envoyé lundi pour compléter mon journal ».
+
+Assistant IA : J’ai reconnu que le journal devait suivre la forme des échanges plutôt que les condenser en bilan. J’ai remplacé uniquement le bloc du 17/12 par des entrées chronologiques Nolan / Assistant IA et conservé toutes les entrées précédentes.
