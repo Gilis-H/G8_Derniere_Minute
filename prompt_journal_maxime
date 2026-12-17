@@ -201,3 +201,15 @@
 **Maxime :** « mets à jour le journal des demandes que je t'ai faites, et continue à le compléter à l'avenir »
 
 **Assistant IA :** J’ai ajouté au journal les deux demandes du 17 décembre concernant la consultation et la modification des statuts de réservation, ainsi que les réponses correspondantes. Je continuerai à ajouter les prochains échanges à la suite de ce fichier.
+
+## 2026-12-17 10:44 (UTC+01:00)
+
+**Maxime :** « crée le code pour cette nouvelle page sur base du diagramme de séquence. Le code doit toujours respecter l'architecture mvc et doit être réparti dans les dossiers contenus dans le dossier app. Je veux qu'il y ait une liste blanche dans ReservationStatutValidator pour valider le statut. les valeurs possibles pour le statut sont : "validee", "refusee", "en_attente", "terminee", "annule". J'ajouterai la base de données plus tard, tu n'as donc pas encore les informations pour faire les requêtes sql. Si tu as besoin de plus d'informations à part le sql, je peux te répondre »
+
+**Assistant IA :** J’ai créé le parcours MVC de la page d’accueil des réservations : `AccueilController`, `ReservationStatutValidator` avec les cinq statuts autorisés, les méthodes de service pour lire et modifier un statut, l’ajout de l’identifiant et du statut à l’entité `Reservation`, la vue `VueAccueil.php` et le point d’entrée `app/public/accueil.php`. Aucun SQL ni fausse réservation n’a été ajouté : tant que le modèle de persistance n’est pas branché, la page affiche un message explicite. Les fichiers PHP passent `php -l`; les tests ciblés du flux, de la liste blanche, de l’absence de réservation et de l’échec d’enregistrement ont réussi.
+
+## 2026-12-17 11:16 (UTC+01:00)
+
+**Maxime :** « récupère la base de donnée qui se trouve dans script/db qui provient de la branche insert_db »
+
+**Assistant IA :** J’ai récupéré depuis `origin/insert_db` le dossier `docs/scripts/db` (le chemin présent dans la branche; aucun dossier `script/db` à la racine). Il contient `creer_base_escape_game.sh`, `creer_base_escape_game.sql`, `insert_employes.sql` et `insert_items.sql`. Les quatre fichiers ont été vérifiés identiques à leurs objets Git dans la branche distante; je n’ai ni changé de branche ni exécuté les scripts SQL.
