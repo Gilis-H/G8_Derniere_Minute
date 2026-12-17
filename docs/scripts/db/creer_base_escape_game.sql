@@ -153,11 +153,13 @@ CREATE TABLE Accessoire (
   id_accessoire INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   id_mallette INT UNSIGNED NULL,
   id_cat_accessoire INT UNSIGNED NOT NULL,
+  id_enigme INT UNSIGNED NULL,
   nom_accessoire VARCHAR(255) NOT NULL,
   operationnel BOOLEAN NOT NULL DEFAULT FALSE CHECK (operationnel IN (0,1)),
   commentaire TEXT,
   quantite INT UNSIGNED NOT NULL DEFAULT 1,
   FOREIGN KEY (id_mallette) REFERENCES Mallette (id_mallette),
+  FOREIGN KEY (id_enigme) REFERENCES Enigme (id_enigme),
   FOREIGN KEY (id_cat_accessoire) REFERENCES categorie_accessoire (id_cat_accessoire)
 );
 
