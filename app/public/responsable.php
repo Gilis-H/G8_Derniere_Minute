@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../services/AccesVlan.php';
+AccesVlan::exiger('responsable.php');
 require __DIR__ . '/../config/preparation.php';
 $titre = 'Responsable d’équipe';
 $lienAccueil = 'responsable.php';

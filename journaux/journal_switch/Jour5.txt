@@ -1,0 +1,225 @@
+J-5:
+Remmetre a zéro le switch
+
+login: admin
+mdp: switch 
+
+config: de base
+
+
+
+
+
+! Stack Manager :
+! Chassis :
+system name SW-Projet
+system timezone CET
+system daylight savings time disable
+! Configuration:
+! VLAN :
+vlan 1 enable name "VLAN 1"
+vlan 10 enable name "SERVER"
+vlan 10 port default 1/1
+vlan 10 port default 1/2
+vlan 10 port default 1/3
+vlan 10 port default 1/4
+vlan 20 enable name "ACCUEIL"
+vlan 20 port default 1/5
+vlan 20 port default 1/6
+vlan 20 port default 1/7
+vlan 20 port default 1/8
+vlan 20 port default 1/9
+vlan 20 port default 1/10
+vlan 20 port default 1/11
+vlan 20 port default 1/12
+vlan 20 port default 1/13
+vlan 20 port default 1/14
+vlan 20 port default 1/15
+vlan 20 port default 1/16
+vlan 20 port default 1/17
+vlan 20 port default 1/18
+vlan 30 enable name "ANIMATION"
+vlan 30 port default 1/19
+vlan 30 port default 1/20
+vlan 30 port default 1/21
+vlan 30 port default 1/22
+vlan 30 port default 1/23
+vlan 30 port default 1/24
+vlan 30 port default 1/25
+vlan 30 port default 1/26
+vlan 30 port default 1/27
+vlan 30 port default 1/28
+vlan 30 port default 1/29
+vlan 30 port default 1/30
+vlan 30 port default 1/31
+vlan 30 port default 1/32
+vlan 40 enable name "PREPARATION"
+vlan 40 port default 1/33
+vlan 40 port default 1/34
+vlan 40 port default 1/35
+vlan 40 port default 1/36
+vlan 40 port default 1/37
+vlan 40 port default 1/38
+vlan 40 port default 1/39
+vlan 40 port default 1/40
+vlan 40 port default 1/41
+vlan 40 port default 1/42
+vlan 40 port default 1/43
+vlan 40 port default 1/44
+vlan 40 port default 1/45
+vlan 40 port default 1/46
+! VLAN SL:
+! IP :
+no ip service ftp
+ip service ssh
+ip service telnet
+ip service udp-relay
+no ip service http
+ip service network-time
+no ip service snmp
+ip service secure-http
+ip interface "mgmt" address 192.168.1.10 mask 255.255.255.0 vlan 1 ifindex 1
+ip interface "vlan10" address 192.168.10.1 mask 255.255.255.248 vlan 10 ifindex 2
+ip interface "vlan20" address 192.168.20.1 mask 255.255.255.224 vlan 20 ifindex 3
+ip interface "vlan30" address 192.168.30.1 mask 255.255.255.224 vlan 30 ifindex 4
+ip interface "vlan40" address 192.168.40.1 mask 255.255.255.224 vlan 40 ifindex 5
+! IPMS :
+! AAA :
+aaa authentication console "local"
+aaa authentication http "local"
+aaa authentication ssh "local"
+! PARTM :
+! 802.1x :
+! QOS :
+policy service HTTP destination tcp port 80
+policy service HTTPS destination tcp port 443
+policy service MYSQL destination tcp port 3306
+policy service PGSQL destination tcp port 5432
+policy service RDP destination tcp port 3389
+policy service SSH destination tcp port 22
+policy service TELNET destination tcp port 23
+policy service WINRM destination tcp port 5985
+policy service group SVC_ADMIN  RDP SSH TELNET WINRM
+policy service group SVC_DB  MYSQL PGSQL
+policy service group SVC_WEB  HTTP HTTPS
+policy network group NET_ACC  192.168.20.0 mask 255.255.255.224
+policy network group NET_ANI  192.168.30.0 mask 255.255.255.224
+policy network group NET_PRE  192.168.40.0 mask 255.255.255.224
+policy network group OTH_ACC  192.168.30.0 mask 255.255.255.224 192.168.40.0 mask 255.255.255.224
+policy network group OTH_ANI  192.168.20.0 mask 255.255.255.224 192.168.40.0 mask 255.255.255.224
+policy network group OTH_PRE  192.168.20.0 mask 255.255.255.224 192.168.30.0 mask 255.255.255.224
+policy condition C_ACC_TO_OTH source network group NET_ACC destination network group OTH_ACC
+policy condition C_ADMIN_WIN destination ip 192.168.10.3 service group SVC_ADMIN
+policy condition C_ALL_LINUX destination ip 192.168.10.2
+policy condition C_ANI_TO_OTH source network group NET_ANI destination network group OTH_ANI
+policy condition C_DB_LINUX destination ip 192.168.10.2 service group SVC_DB
+policy condition C_PRE_TO_OTH source network group NET_PRE destination network group OTH_PRE
+policy condition C_WEB_LINUX destination ip 192.168.10.2 service group SVC_WEB
+policy action A_ALLOW
+policy action A_DENY disposition deny
+policy rule R_WEB_LINUX precedence 500 condition C_WEB_LINUX action A_ALLOW
+policy rule R_ADMIN_WIN precedence 450 condition C_ADMIN_WIN action A_DENY
+policy rule R_DB_LINUX precedence 400 condition C_DB_LINUX action A_DENY
+policy rule R_ISOL_ACC precedence 200 condition C_ACC_TO_OTH action A_DENY
+policy rule R_ISOL_ANI precedence 200 condition C_ANI_TO_OTH action A_DENY
+policy rule R_ISOL_PRE precedence 200 condition C_PRE_TO_OTH action A_DENY
+policy rule R_DENY_LINUX precedence 100 condition C_ALL_LINUX action A_DENY
+qos apply
+! Policy manager :
+! Session manager :
+session banner cli /flash/working/banner.txt
+! SNMP :
+! RIP :
+! IPv6 :
+! IP multicast :
+! IPRM :
+! RIPng :
+! Health monitor :
+health threshold temperature 78
+! Interface :
+interfaces 1/47 admin down
+interfaces 1/48 admin down
+interfaces 1/49 admin down
+interfaces 1/50 admin down
+! Udld :
+! Port Mapping :
+! Link Aggregate :
+! VLAN AGG:
+! 802.1Q :
+vlan 10 802.1q 1/49 "TAG PORT 1/49 VLAN 10"
+vlan 20 802.1q 1/49 "TAG PORT 1/49 VLAN 20"
+vlan 30 802.1q 1/49 "TAG PORT 1/49 VLAN 30"
+vlan 40 802.1q 1/49 "TAG PORT 1/49 VLAN 40"
+! Spanning tree :
+bridge mode 1x1
+! Bridging :
+! Bridging :
+! Port mirroring :
+! UDP Relay :
+ip helper address 192.168.10.3
+! System service :
+swlog output socket 192.168.10.2
+swlog console level info
+! SSH :
+! VRRP :
+! Web :
+! AMAP :
+! Lan  Power :
+! NTP :
+ntp server 192.168.10.3 key 0 version 4 minpoll 6
+ntp client enable
+! RDP :
+! VLAN STACKING:
+! EFM-OAM :
+! SAA :
+! Loopback-detection :
+loopback-detection enable
+loopback-detection port 1/5 enable
+loopback-detection port 1/6 enable
+loopback-detection port 1/7 enable
+loopback-detection port 1/8 enable
+loopback-detection port 1/9 enable
+loopback-detection port 1/10 enable
+loopback-detection port 1/11 enable
+loopback-detection port 1/12 enable
+loopback-detection port 1/13 enable
+loopback-detection port 1/14 enable
+loopback-detection port 1/15 enable
+loopback-detection port 1/16 enable
+loopback-detection port 1/17 enable
+loopback-detection port 1/18 enable
+loopback-detection port 1/19 enable
+loopback-detection port 1/20 enable
+loopback-detection port 1/21 enable
+loopback-detection port 1/22 enable
+loopback-detection port 1/23 enable
+loopback-detection port 1/24 enable
+loopback-detection port 1/25 enable
+loopback-detection port 1/26 enable
+loopback-detection port 1/27 enable
+loopback-detection port 1/28 enable
+loopback-detection port 1/29 enable
+loopback-detection port 1/30 enable
+loopback-detection port 1/31 enable
+loopback-detection port 1/32 enable
+loopback-detection port 1/33 enable
+loopback-detection port 1/34 enable
+loopback-detection port 1/35 enable
+loopback-detection port 1/36 enable
+loopback-detection port 1/37 enable
+loopback-detection port 1/38 enable
+loopback-detection port 1/39 enable
+loopback-detection port 1/40 enable
+loopback-detection port 1/41 enable
+loopback-detection port 1/42 enable
+loopback-detection port 1/43 enable
+loopback-detection port 1/44 enable
+loopback-detection port 1/45 enable
+loopback-detection port 1/46 enable
+! ERP :
+! TEST-OAM :
+! DHL :
+! LLDP :
+! DHCP Server :
+! Stack Split-Protection Helper :
+! Openflow :
