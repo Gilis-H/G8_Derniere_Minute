@@ -1,9 +1,22 @@
 # Dernière Minute – dossier de remise du 18 décembre 2026
 
+## Livrables demandés
+
+| Livrable | Document regroupé | État / point à vérifier |
+|---|---|---|
+| Topologie réseau | [Topologie logique](01-reseau/topologie_logique.png) et plan d’adressage | Le schéma physique validé par le groupe reste à fournir. |
+| Diagrammes UML | Dossier `02-web/` | MCD, schéma relationnel, classes, cas d’utilisation et séquences présents. |
+| Schéma de la base de données | [MCD](02-web/MCDv6.drawio.png), [MLD](02-web/MLDv6.drawio.png), [schéma MariaDB](02-web/schema_mariadb.puml) et [DDL](04-production/docs/scripts/db/creer_base_escape_game.sql) | Le MCD ne montre pas le lien Mallette–Scenario présent dans le MLD/SQL. Sa cardinalité Enigme–Accessoire (au moins un accessoire par énigme) n’est pas garantie par la FK SQL. À harmoniser. |
+| Journaux de bord | `01-reseau/` et `03-serveurs/` | Copies expurgées déjà présentes; ne pas exécuter les relevés historiques. |
+| Package de mise en production | `04-production/` | Application, tests et scripts regroupés; déploiement réel sur les deux VM à valider. |
+| Historique des prompts | [Historique individuel d’Honoré](05-historique-prompts/historique_ia_honore.txt) | Le lien partageable de conversation est masqué dans la copie de remise. Les réponses déjà résumées dans les sources ne sont pas reconstituées. |
+| Rapport | [Rapport MVC de référence](06-rapport/rapport_mvc_reference_2026-12-17.md) | Brouillon du 17 décembre sur une ancienne branche; à actualiser avant remise finale. |
+| Guide utilisateur | — | Manquant. Le guide de défense existant n’est pas un guide d’utilisation destiné aux utilisateurs. |
+
 ## Inventaire
 
-- 01-reseau regroupe le plan, les flux et la topologie logique. switch.txt reproduit le journal du 17 décembre (6d3f346), switch-avant.txt conserve celui du merge. Les lignes potentiellement sensibles sont retirées. Ces relevés historiques ne doivent pas être exécutés. Joindre le schéma physique validé du groupe séparément.
-- 02-web contient le MCD, le schéma relationnel extrait du SQL, la vue des classes et les quatre séquences. Ouvrir les .puml dans PlantUML, ou lancer localement `java -jar plantuml.jar -tsvg *.puml` depuis ce dossier. Le SQL fait référence pour les champs actuels.
+- 01-reseau regroupe le plan, les flux, la topologie logique et les journaux de commutation. switch.txt reproduit le journal du 17 décembre (6d3f346), switch-avant.txt conserve celui du merge. Les lignes potentiellement sensibles sont retirées. Ces relevés historiques ne doivent pas être exécutés.
+- 02-web contient le MCD, le MLD, le schéma relationnel extrait du SQL, la vue des classes et les quatre séquences. Ouvrir les .puml dans PlantUML, ou lancer localement `java -jar plantuml.jar -tsvg *.puml` depuis ce dossier. Le SQL fait référence pour les champs actuels.
 - 03-serveurs contient les journaux Linux et Windows expurgés.
 - 04-production contient le site, ses tests et les scripts adaptés pour cette copie. L'installation sur les deux VM reste à valider.
 
