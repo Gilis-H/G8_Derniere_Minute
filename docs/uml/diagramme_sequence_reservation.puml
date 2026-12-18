@@ -10,57 +10,95 @@ control "ReservationModele" as REP
 database "escape-game" as BD
 
 U -> FR : ouvre le questionnaire
+activate FR
 FR -> C : GET /reservation
+activate C
 C -> VFR : afficher le formulaire
+activate VFR
 VFR --> C : HTML du formulaire
+deactivate VFR
 C --> FR : page du questionnaire
+deactivate C
 FR --> U : affiche le formulaire
+deactivate FR
 
 U -> FR : choisit une date et un scénario puis soumet le premier formulaire
+activate FR
 FR -> C : GET /reservation?etape=creneaux&date=...&scenario=...
+activate C
 C -> VAL : validerDate(date), validerScenario(scenario)
+activate VAL
 VAL --> C : date et scénario valides ou erreurs
+deactivate VAL
 
 alt date ou scénario invalide
     C -> VFR : afficher le premier formulaire avec une erreur
+    activate VFR
     VFR --> C : HTML du formulaire de date
+    deactivate VFR
     C --> FR : page avec l'erreur
     FR --> U : affiche l'erreur
 else date valide
     C -> S : obtenirCreneauxDisponibles(date, scénario)
+    activate S
     S -> REP : trouverCreneauxOccupes(date, scénario)
+    activate REP
     REP -> BD : SELECT créneaux ayant le statut « validee »\npour cette date et ce scénario
+    activate BD
     BD --> REP : créneaux confirmés occupés
+    deactivate BD
     REP --> S : créneaux occupés
+    deactivate REP
     S -> S : retirer les créneaux occupés des horaires proposés
     S --> C : liste des créneaux disponibles
+    deactivate S
     C -> VFR : afficher le second formulaire avec les créneaux
+    activate VFR
     VFR --> C : HTML avec créneau, nom, prénom, e-mail,\nmot de passe, nom d'équipe et nombre de participants
+    deactivate VFR
     C --> FR : nouvelle page avec le second formulaire
     FR --> U : affiche les disponibilités et les autres champs
 end
+deactivate C
+deactivate FR
 
 U -> FR : choisit un créneau, complète les champs et soumet
+activate FR
 FR -> C : POST (prénom, nom, e-mail, mot de passe,\nnom d'équipe, participants, date, scénario, créneau)
+activate C
 C -> VAL : valider(données)
+activate VAL
 VAL --> C : données validées ou erreurs
+deactivate VAL
 
 alt données invalides
     C -> VFR : afficher le formulaire avec données et erreurs
+    activate VFR
     VFR --> C : HTML du formulaire avec erreurs
+    deactivate VFR
     C --> FR : page du questionnaire
     FR --> U : affiche les erreurs
 else données valides
     C -> S : réserver(données validées)
+    activate S
     S -> R : créer(données validées, scénario,\néquipe et participants)
+    activate R
     R --> S : réservation
+    deactivate R
     S -> REP : enregistrerSiDisponible(réservation, mot de passe)
+    activate REP
     REP -> BD : verrouiller le créneau puis revérifier\n(date, créneau, scénario et statut « validee »)
+    activate BD
     alt le créneau a été pris entre-temps
+        deactivate BD
         REP --> S : créneau indisponible
+        deactivate REP
         S --> C : créneau devenu indisponible
+        deactivate S
         C -> VFR : afficher le formulaire avec une erreur
+        activate VFR
         VFR --> C : HTML du formulaire
+        deactivate VFR
         C --> FR : page du questionnaire
         FR --> U : affiche l'erreur et invite à choisir un autre créneau
     else créneau toujours libre
@@ -68,9 +106,14 @@ else données valides
         alt e-mail connu et mot de passe incorrect
             BD --> REP : authentification refusée
             REP --> S : identifiants invalides
+            deactivate BD
+            deactivate REP
             S --> C : erreur d'authentification
+            deactivate S
             C -> VFR : afficher le formulaire avec une erreur
+            activate VFR
             VFR --> C : HTML du formulaire
+            deactivate VFR
             C --> FR : page du questionnaire
             FR --> U : affiche l'erreur
         else client authentifié ou nouveau compte créé
@@ -78,15 +121,22 @@ else données valides
             REP -> BD : créer ou mettre à jour son équipe
             REP -> BD : INSERT Reservation dans la même transaction
             BD --> REP : réservation créée
+            deactivate BD
             REP --> S : réservation enregistrée
+            deactivate REP
             S --> C : réservation confirmée
+            deactivate S
             C -> VFR : afficher la confirmation
+            activate VFR
             VFR --> C : HTML de confirmation
+            deactivate VFR
             C --> FR : page de confirmation
             FR --> U : affiche la confirmation
         end
     end
 end
+deactivate C
+deactivate FR
 
 note right of FR
   Le navigateur ne reçoit que les créneaux disponibles,

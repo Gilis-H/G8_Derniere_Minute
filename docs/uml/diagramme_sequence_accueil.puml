@@ -11,66 +11,106 @@ database "escape-game" as BD
 
 == Consultation des réservations ==
 U -> N : ouvre la page d'accueil
+activate N
 N -> C : GET /accueil
+activate C
 C -> S : obtenirReservationsAffichables()
+activate S
 S -> M : trouverReservationsAffichables()
+activate M
 M -> BD : SELECT les réservations avec date_jeu >= CURDATE()\nORDER BY statut = 'en_attente' DESC, date_jeu ASC
+activate BD
 BD --> M : réservations à venir triées
+deactivate BD
 M --> S : liste d'objets Reservation
+deactivate M
 S --> C : réservations à afficher
+deactivate S
 C -> V : afficherAccueil(reservations)
+activate V
 V --> C : HTML avec les détails et le statut actuel\net un formulaire de modification pour chaque réservation
+deactivate V
 C --> N : réponse HTML
+deactivate C
 N --> U : affiche les réservations et leurs formulaires
+deactivate N
 
 == Modification du statut d'une réservation ==
 U -> N : choisit un statut dans le menu déroulant d'une réservation
+activate N
 N -> C : POST /reservations/statut (id, nouveauStatut)
+activate C
 C -> VAL : validerIdentifiantEtStatut(id, nouveauStatut)
+activate VAL
 VAL --> C : données valides ou erreurs
+deactivate VAL
 
 alt identifiant ou statut invalide
     C -> V : afficherRésultat(erreurs)
+    activate V
     V --> C : HTML avec les erreurs, sans la liste complète
+    deactivate V
     C --> N : réponse HTML
     N --> U : affiche les erreurs
 else données valides
     C -> S : modifierStatut(id, nouveauStatut)
+    activate S
     S -> M : trouverParId(id)
+    activate M
     M -> BD : SELECT réservation WHERE id_reservation = id
+    activate BD
     BD --> M : réservation trouvée ou absente
+    deactivate BD
 
     alt réservation absente
         M --> S : aucun résultat
+        deactivate M
         S --> C : réservation introuvable
+        deactivate S
         C -> V : afficherRésultat(erreur)
+        activate V
         V --> C : HTML avec l'erreur, sans la liste complète
+        deactivate V
         C --> N : réponse HTML
         N --> U : affiche l'erreur
     else réservation trouvée
         M -> R : construire l'entité à partir de la ligne
+        activate R
         R --> M : objet Reservation
+        deactivate R
         M --> S : objet Reservation
         S -> R : définirStatut(nouveauStatut)
+        activate R
         R --> S : statut modifié
+        deactivate R
         S -> M : enregistrerStatut(reservation)
         M -> BD : UPDATE Reservation SET id_statut = statut demandé\nWHERE id_reservation = id
+        activate BD
         BD --> M : statut enregistré ou échec
+        deactivate BD
 
         alt enregistrement échoué
             M --> S : échec
+            deactivate M
             S --> C : erreur de mise à jour
+            deactivate S
         else enregistrement réussi
             M --> S : confirmation
+            deactivate M
             S --> C : confirmation et réservation mise à jour
+            deactivate S
         end
 
         C -> V : afficherRésultat(réservation?, résultat)
+        activate V
         V --> C : HTML du résultat, sans la liste complète
+        deactivate V
         C --> N : réponse HTML
         N --> U : affiche le résultat de la modification
     end
 end
+deactivate C
+deactivate N
 
 note right of M
   La consultation inclut aujourd'hui et exclut les réservations

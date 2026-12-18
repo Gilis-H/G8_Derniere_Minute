@@ -249,3 +249,39 @@
 **Maxime :** « pourtant quand j'écrit git merge main on me dit already up to date, mais la pr est toujours bloquée »
 
 **Assistant IA :** J’ai vérifié la PR #5 : GitHub compare `main` au commit distant `serveur_linux` `4a0ebed`, dont l’état de fusion est `dirty` (conflit). Le commit local `13d8fec` contient déjà `main` et fusionne le dernier commit distant, mais il n’a pas été poussé; `serveur_linux` est en avance de 37 commits sur `origin/serveur_linux`. Les deux checks GitHub visibles réussissent et aucun avis de review n’est enregistré. Ainsi, `git merge main` dit « already up to date » parce que `main` est déjà dans l’historique local; la PR reste bloquée parce que GitHub n’a pas encore reçu le commit local de résolution.
+
+## 2026-12-18 09:49 (UTC+01:00)
+
+**Maxime :** « continue à ajouter nos échanges au journal de maxime »
+
+**Assistant IA :** J’ai confirmé que l’échange doit être enregistré dans `journaux/journaux_de_prompt/prompt_journal_maxime.txt` et poursuivi la mise à jour du journal en conservant les entrées précédentes.
+
+## 2026-12-18 09:56 (UTC+01:00)
+
+**Maxime :** « dans les diagrammes de séquence, tu n'as jamais proposé de "activate" et "deactivate" dans tes suggestions. Est-ce dû à l'architecture utilisée, ou est-ce un oubli à corriger ? »
+
+**Assistant IA :** J’ai expliqué que `activate` et `deactivate` sont des éléments facultatifs de notation UML servant à montrer les barres d’exécution actives, et qu’ils ne sont pas imposés par une architecture MVC. Leur absence dans les diagrammes précédents était donc un oubli de notation, pas une conséquence de l’architecture. J’ai ajouté des activation/deactivation sur les échanges principaux des diagrammes de réservation, d’accueil, de préparation et de responsable.
+
+## 2026-12-18 10:20 (UTC+01:00)
+
+**Maxime :** « J'ai l'impression que les zones d'activations que tu viens de rajouter sont incomplètes. Ai-je raison ou y a t il une raison pour laquelle certaines activations ne sont pas affichées ? »
+
+**Assistant IA :** J’ai reconnu que les premiers ajouts étaient incomplets : certains appels synchrones des contrôleurs, vues, services, modèles, entités et de la base n’avaient pas leur activation/deactivation. J’ai ensuite complété les barres d’exécution dans les quatre diagrammes de séquence, en les faisant démarrer avec l’appel entrant et s’arrêter avec le retour correspondant. Les barres peuvent volontairement s’étendre sur plusieurs sous-appels imbriqués; leur absence n’est pas due à MVC.
+
+## 2026-12-18 11:01 (UTC+01:00)
+
+**Maxime :** « J'aurais maintenant besoin d'un diagramme de classe pour ce qui se trouve dans le dossier app. Crée l'uml en .puml et dit moi si c'est réellement pertinant pour ce projet. »
+
+**Assistant IA :** J’ai créé `docs/uml/diagramme_classe_app.puml` à partir des classes présentes dans `app`, en représentant les contrôleurs, services, modèles, validateurs, entités, exceptions et leurs dépendances principales. J’ai précisé dans le diagramme que les vues, scripts d’entrée, fichiers de configuration et assets ne sont pas des classes. Un diagramme de classes est pertinent pour visualiser les responsabilités et liens de ce projet MVC, sans être indispensable au fonctionnement. PlantUML n’est pas installé dans l’environnement, donc je n’ai pas pu générer un rendu; le `git diff --check` global signale une espace en fin de ligne préexistante dans `journaux/linux.txt`, sans rapport avec le diagramme.
+
+## 2026-12-18 11:20 (UTC+01:00)
+
+**Maxime :** « récupère les modifications qui ont été faites lors du dernier commit de la branche main, mais ne me change pas de branche et ne supprime pas les modifications que j'ai fait sur la branche actuelle »
+
+**Assistant IA :** J’ai actualisé `origin/main`, puis intégré son dernier commit `83f2c35` sur la branche active `feat/espace_client` par avance rapide, sans basculer de branche. Avant la mise à jour, j’ai vérifié qu’aucun fichier modifié ou non suivi localement ne chevauchait les chemins touchés par `origin/main`; après celle-ci, les modifications existantes sont toujours présentes. Les mises à jour incluent notamment la modification/annulation des réservations de l’espace client et leur historique. La syntaxe PHP de `ReservationModele.php`, `ReglesReservation.php`, `CompteController.php`, `reservation.php` et `Compte.php` a été validée.
+
+## 2026-12-18 11:28 (UTC+01:00)
+
+**Maxime :** « sur base des fonctionnalités du dossier app, crée un diagramme de cas d'utilisation en .puml »
+
+**Assistant IA :** J’ai créé `docs/uml/diagramme_cas_utilisation_app.puml` à partir des fonctionnalités actuelles de réservation et espace client, accueil, préparation et responsable d’équipe. Le diagramme distingue l’authentification SSO et la vérification des rôles pour les pages intranet, les règles de modification/annulation des réservations, et précise que la page accueil n’impose actuellement aucun rôle. J’ai contrôlé la structure PlantUML, les références du diagramme et l’absence d’espaces finaux; PlantUML n’est pas installé pour produire un rendu.

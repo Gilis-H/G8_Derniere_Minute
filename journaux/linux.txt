@@ -10,7 +10,7 @@ swap	            4 Gio	LVM	swap
 /	                20 Gio	LVM	xfs
 /var	            14 Gio	LVM	xfs
 
-ip: 192.168.10.3
+ip: 192.168.10.2
 route : 192.168.10.1
 
 2 carte reseau: une externe sur le sous reseau 

@@ -1,0 +1,207 @@
+@startuml diagramme_classe_app
+title Classes PHP du dossier app
+hide empty members
+skinparam classAttributeIconSize 0
+
+package "app/controllers" {
+    class AccueilController <<Controller>> {
+        -reservationService
+        -reservationStatutValidator
+        +__construct(reservationService = null)
+        +traiter(methode, requete, donnees, jetonCsrf = null)
+    }
+
+    class ReservationController <<Controller>> {
+        -reservationService
+        -reservationValidator
+        +__construct(reservationService = null)
+        +obtenirCreneauxDisponibles(date, scenario)
+        +traiter(methode, requete, donnees, jetonCsrf = null)
+    }
+
+    class CompteController <<Controller>> {
+        -modele: ReservationModele
+        +__construct(modele: ReservationModele)
+        +connecter(id: int): void
+        +traiter(): ?string
+    }
+
+    class PreparationController <<Controller>> {
+        -service: PreparationService
+        +__construct(service: PreparationService)
+        +traiter(methode: string, get: array, post: array, jeton: string): array
+    }
+}
+
+package "app/services" {
+    class ReservationService <<Service>> {
+        -reservationModele
+        -creneauxProposes: array
+        +__construct(reservationModele = null)
+        +modeleDisponible()
+        +obtenirCreneauxDisponibles(date, scenario)
+        +calculerCreneauxDisponibles(date, scenario, creneauxOccupes)
+        +creerReservation(donneesValidees): Reservation
+        +enregistrerSiDisponible(reservation: Reservation, motDePasse)
+        +modeleAccueilDisponible()
+        +obtenirReservationsAffichables(): array
+        +modifierStatut(id, statut): ?Reservation
+    }
+
+    class PreparationService <<Service>> {
+        +DUREE_SECONDES: int
+        -modele: PreparationModele
+        +__construct(modele: PreparationModele)
+        +consulter(): array
+        +creer(scenario: int, enigmes: array, extras: array): int
+        +confirmer(changements: array): void
+        +controler(article: int, conforme: bool): void
+        +utilisee(id: int): bool
+        +supprimer(id: int): void
+    }
+
+    class ReservationStatutEnregistrementException
+}
+
+package "app/models" {
+    class ReservationModele <<Model>> {
+        -connexion: PDO
+        -clientConfirme: ?int
+        +__construct(connexion: PDO)
+        +authentifierClient(email: string, mdp: string): ?int
+        +historiqueClient(id: int): array
+        +trouverCreneauxOccupes(date, scenario): array
+        +enregistrerSiDisponible(reservation: Reservation, motDePasse): bool
+        +trouverReservationsAffichables(): array
+        +trouverParId(id): ?Reservation
+        +enregistrerStatut(reservation: Reservation): bool
+    }
+
+    class ReservationAuthentificationException
+    class ReservationCatalogueException
+
+    class ReservationValidator <<Validator>> {
+        -scenariosAutorises: array
+        +valider(donnees): array
+        +validerDate(date): array
+        +validerScenario(scenario): array
+        +obtenirScenariosAutorises(): array
+    }
+
+    class ReservationStatutValidator <<Validator>> {
+        -statutsAutorises: array
+        +valider(identifiant, statut): array
+        +obtenirStatutsAutorises(): array
+    }
+
+    class PreparationValidator <<Validator>> {
+        +{static} id(valeur: mixed): int
+        +{static} liste(valeurs: mixed): array
+        +{static} planning(lignes: mixed): array
+    }
+
+    class PreparationModele <<Model>> {
+        -bd: PDO
+        -employe: int
+        -responsable: bool
+        +__construct(bd: PDO, login: string, responsable: bool = false)
+        +transaction(action: callable): mixed
+        +inventaire(): array
+        +creer(scenario: int, enigmes: array, articles: array): int
+        +conformite(article: Accessoire, etat: bool): void
+        +utilisee(id: int): bool
+        +supprimer(id: int): void
+        +affecter(seance: int, mallette: ?int): void
+    }
+}
+
+package "app/models/entities" {
+    class Reservation <<Entity>> {
+        -prenom
+        -nom
+        -email
+        -date
+        -creneau
+        -scenario
+        -id
+        -statut
+        -nomEquipe
+        -nombreParticipants
+        +__construct(prenom, nom, email, date, creneau, scenario, id = null, statut = 'en_attente', nomEquipe = '', nombreParticipants = 1)
+        +getId()
+        +getStatut()
+        +definirStatut(statut): void
+        +getPrenom()
+        +getNom()
+        +getEmail()
+        +getDate()
+        +getCreneau()
+        +getScenario()
+        +getNomEquipe()
+        +getNombreParticipants()
+        +toArray(): array
+    }
+
+    class Mallette <<Entity>> {
+        +id: int
+        +scenario: int
+        +enigmes: array
+        +accessoires: Accessoire[]
+        -requis: array
+        +__construct(id: int, scenario: int, enigmes: array, accessoires: array, requis: array = [])
+        +valide(): bool
+    }
+
+    class Accessoire <<Entity>> {
+        +id: int
+        +nom: string
+        +quantite: int
+        +operationnel: bool
+        +enigme: ?int
+        +mallette: ?int
+        +__construct(id: int, nom: string, quantite: int, operationnel: bool, enigme: ?int, mallette: ?int)
+        +disponible(): bool
+    }
+}
+
+class RuntimeException <<PHP>>
+class PDO <<PHP>>
+
+AccueilController --> ReservationService : délègue
+AccueilController --> ReservationStatutValidator : valide
+ReservationController --> ReservationService : délègue
+ReservationController --> ReservationValidator : valide
+CompteController --> ReservationModele : authentifie / consulte
+PreparationController --> PreparationService : délègue
+PreparationController ..> PreparationValidator : validation statique
+
+ReservationService --> "0..1" ReservationModele : utilise si configuré
+ReservationService ..> Reservation : crée
+ReservationService ..> ReservationStatutValidator : valide les statuts
+ReservationService ..> ReservationStatutEnregistrementException : peut lever
+ReservationModele ..> Reservation : hydrate / enregistre
+ReservationModele ..> ReservationAuthentificationException : peut lever
+ReservationModele ..> ReservationCatalogueException : peut lever
+
+PreparationService --> PreparationModele : délègue
+PreparationService ..> Mallette : contrôle la validité
+PreparationService ..> Accessoire : contrôle la disponibilité
+PreparationModele ..> Mallette : construit
+PreparationModele ..> Accessoire : construit
+Mallette "1" o-- "0..*" Accessoire : contient
+
+ReservationModele --> PDO : utilise
+PreparationModele --> PDO : utilise
+
+ReservationStatutEnregistrementException --|> RuntimeException
+ReservationAuthentificationException --|> RuntimeException
+ReservationCatalogueException --|> RuntimeException
+
+note bottom
+  Les packages du diagramme regroupent les classes selon leurs dossiers;
+  le code PHP ne déclare pas de namespaces.
+  Les vues, points d'entrée PHP, fichiers de configuration, CSS et JavaScript
+  ne sont pas représentés comme des classes : ce sont des templates ou scripts.
+  PDO et RuntimeException sont des classes fournies par PHP, pas par app.
+end note
+@enduml
