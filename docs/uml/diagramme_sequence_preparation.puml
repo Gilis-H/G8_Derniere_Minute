@@ -1,0 +1,143 @@
+@startuml sequence_preparation
+title Préparation des séances — Intranet AlmaLinux avec SSO Kerberos
+hide footbox
+autonumber
+skinparam maxMessageSize 215
+actor "Préparateur" as U
+boundary "Navigateur\nplanning.js" as N
+participant "Active Directory\nKDC Kerberos" as AD
+control "Apache\nAlmaLinux" as A
+control "preparation.php\n+ configuration" as P
+control "PreparationController" as C
+control "PreparationService" as S
+control "PreparationModele" as M
+database "MariaDB\nescape_game" as BD
+boundary "VuePreparation\n+ gabarit" as V
+
+== Accès à l'intranet ==
+note over U,N : Session du domaine derniere.minute.lan déjà ouverte
+U -> N : Ouvrir la page Préparation
+N -> A : GET /preparation.php
+A --> N : HTTP 401 — WWW-Authenticate: Negotiate
+opt Ticket de service absent du cache
+    N -> AD : Demander un ticket pour le service HTTP de l'intranet
+    AD --> N : Ticket de service Kerberos
+end
+N -> A : GET /preparation.php\nAuthorization: Negotiate (jeton Kerberos)
+A -> A : Vérifier le jeton avec la clé du service HTTP
+break Échec de l'authentification
+    A --> N : HTTP 401
+    N --> U : Authentification requise
+end
+
+== Autorisation à chaque requête ==
+A -> P : Transmettre la requête et REMOTE_USER
+P -> P : Vérifier le domaine DERNIERE.MINUTE.LAN\net extraire le login de REMOTE_USER
+P -> BD : Ouvrir la connexion PDO
+P -> M : new PreparationModele(bd, login)
+M -> BD : Employe JOIN Preparateur sur id_employe\nFiltrer sur Employe.id_ad = login
+BD --> M : id_employe ou aucun résultat
+break Rôle de préparateur absent
+    M --> P : DomainException (403)
+    P --> A : Accès refusé
+    A --> N : HTTP 403
+    N --> U : Afficher le refus
+end
+
+== Consultation du planning et du stock ==
+P -> C : traiter(GET, paramètres, données, jeton)
+C -> S : consulter()
+S -> M : inventaire()
+M -> BD : Lire les séances validées du jour et à venir,\nles équipes, créneaux et scénarios
+BD --> M : Planning et affectations
+M -> BD : Lire les mallettes, énigmes et accessoires
+BD --> M : Stock et état du matériel
+M -> M : Construire les objets et identifier le matériel requis
+M --> S : Inventaire
+S -> S : kits() — retenir un exemplaire conforme et libre\npar matériel requis pour chaque énigme
+S -> S : compatible() — exclure les mallettes invalides\nou occupées sur un créneau qui se chevauche
+S --> C : Inventaire, kits et options par séance
+opt Inspection d'une mallette
+    C -> S : utilisee(id)
+    S -> M : utilisee(id)
+    M -> BD : Chercher une séance liée à la mallette
+    BD --> M : Résultat
+    M --> S : Utilisée ou libre
+    S --> C : État pour la suppression
+end
+C --> P : Fiche de la page demandée
+P -> V : Générer le HTML et les formulaires avec jeton
+V --> P : Planning, inventaire, création ou inspection
+P --> A : Page HTML
+A --> N : HTTP 200
+N --> U : Afficher la page
+
+== Modification depuis un formulaire ==
+opt Sélection sur le planning
+    U -> N : Choisir ou retirer une mallette
+    N -> N : actualiser() — recalculer les listes\npour les séances espacées de moins de 60 min
+    N --> U : Choix provisoires, sans écriture en base
+end
+U -> N : Valider le formulaire
+N -> A : POST /preparation.php avec action et jeton
+A -> P : Requête authentifiée et REMOTE_USER
+ref over P,BD : Même contrôle du rôle préparateur que pour le GET
+P -> C : traiter(POST, paramètres, données, jeton)
+C -> C : Vérifier le jeton de session, l'action et les champs
+break Formulaire invalide ou jeton expiré
+    C --> P : DomainException
+    P --> A : Message d'erreur
+    A --> N : HTTP 422
+    N --> U : Afficher le message
+end
+C -> S : Appeler la méthode correspondant à l'action
+S -> M : transaction(action)
+M -> BD : START TRANSACTION puis relecture FOR UPDATE
+BD --> M : Données à jour sous verrou
+M -> S : Exécuter le traitement avec cet inventaire
+alt Créer une mallette
+    S -> S : Vérifier le thème, au moins une énigme,\nle matériel requis et les accessoires facultatifs
+    S -> M : creer(scenario, enigmes, articles)
+    M -> BD : INSERT Mallette puis isoler les exemplaires\net rattacher énigmes et accessoires
+else Contrôler un accessoire
+    S -> M : conformite(article, etat)
+    M -> BD : Isoler un exemplaire si nécessaire\npuis UPDATE Accessoire.operationnel
+    note over S,M : Un défaut invalide la mallette à la prochaine lecture.
+else Supprimer une mallette
+    S -> M : utilisee(id)
+    M -> BD : Vérifier les références dans Seance
+    BD --> M : Résultat
+    M --> S : Utilisée ou libre
+    opt Aucune séance liée
+        S -> M : supprimer(id)
+        M -> BD : Libérer le contenu puis DELETE Mallette
+    end
+else Confirmer le planning
+    S -> S : Comparer les anciennes affectations,\nsimuler puis contrôler le planning final
+    loop Chaque changement du planning accepté
+        S -> M : affecter(seance, mallette ou null)
+        M -> BD : UPDATE Seance SET id_mallette = ?\nWHERE id_seance = ?
+    end
+end
+alt Échec pendant le traitement
+    M -> BD : ROLLBACK
+    M --> S : Relancer l'exception
+    S --> C : Échec de l'action
+    C --> P : Exception
+    P --> A : Erreur métier (422) ou technique (500)
+    A --> N : Réponse d'erreur
+    N --> U : Afficher le message
+else Traitement réussi
+    S --> M : Fin du traitement
+    M -> BD : COMMIT
+    M --> S : Transaction validée
+    S --> C : Résultat de l'action
+    C --> P : Message et destination
+    P --> A : HTTP 303 — Location
+    A --> N : Redirection
+    N -> A : GET de la page mise à jour
+    ref over A,V : Reprendre l'autorisation et la consultation
+    N --> U : Afficher le résultat et les données actualisées
+    note over U,N : Le responsable retrouve les affectations enregistrées\nau prochain chargement de sa page.
+end
+@enduml

@@ -1,4 +1,4 @@
-Conversation — 14-12-2026
+---------------------------------Conversation — 14-12-2026-------------------------------------
 Origine des échanges : Sacha
 
 'Utilisateur':
@@ -65,7 +65,7 @@ Une dernière remarque : tu écris « on part du réseau 192.168.0.0 », mais te
 
 
 
----------------------------------Conversation — 14-12-2026-------------------------------------
+---------------------------------Conversation — 15-12-2026-------------------------------------
 'Utilisateur':
 finalement je compte faire une division de VLAN par secteur pour délimiter les machine qui auront une ip dynamique et les autres ayant une ip static
 

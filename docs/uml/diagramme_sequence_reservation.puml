@@ -1,0 +1,102 @@
+@startuml sequence_reservation
+actor "Utilisateur" as U
+participant "Navigateur / formulaire HTML" as FR
+boundary "VueFormulaire" as VFR
+control "ReservationController" as C
+control "ReservationValidator" as VAL
+control "ReservationService (métier)" as S
+entity "Reservation" as R
+control "ReservationModele" as REP
+database "escape-game" as BD
+
+U -> FR : ouvre le questionnaire
+FR -> C : GET /reservation
+C -> VFR : afficher le formulaire
+VFR --> C : HTML du formulaire
+C --> FR : page du questionnaire
+FR --> U : affiche le formulaire
+
+U -> FR : choisit une date et un scénario puis soumet le premier formulaire
+FR -> C : GET /reservation?etape=creneaux&date=...&scenario=...
+C -> VAL : validerDate(date), validerScenario(scenario)
+VAL --> C : date et scénario valides ou erreurs
+
+alt date ou scénario invalide
+    C -> VFR : afficher le premier formulaire avec une erreur
+    VFR --> C : HTML du formulaire de date
+    C --> FR : page avec l'erreur
+    FR --> U : affiche l'erreur
+else date valide
+    C -> S : obtenirCreneauxDisponibles(date, scénario)
+    S -> REP : trouverCreneauxOccupes(date, scénario)
+    REP -> BD : SELECT créneaux ayant le statut « validee »\npour cette date et ce scénario
+    BD --> REP : créneaux confirmés occupés
+    REP --> S : créneaux occupés
+    S -> S : retirer les créneaux occupés des horaires proposés
+    S --> C : liste des créneaux disponibles
+    C -> VFR : afficher le second formulaire avec les créneaux
+    VFR --> C : HTML avec créneau, nom, prénom, e-mail,\nmot de passe, nom d'équipe et nombre de participants
+    C --> FR : nouvelle page avec le second formulaire
+    FR --> U : affiche les disponibilités et les autres champs
+end
+
+U -> FR : choisit un créneau, complète les champs et soumet
+FR -> C : POST (prénom, nom, e-mail, mot de passe,\nnom d'équipe, participants, date, scénario, créneau)
+C -> VAL : valider(données)
+VAL --> C : données validées ou erreurs
+
+alt données invalides
+    C -> VFR : afficher le formulaire avec données et erreurs
+    VFR --> C : HTML du formulaire avec erreurs
+    C --> FR : page du questionnaire
+    FR --> U : affiche les erreurs
+else données valides
+    C -> S : réserver(données validées)
+    S -> R : créer(données validées, scénario,\néquipe et participants)
+    R --> S : réservation
+    S -> REP : enregistrerSiDisponible(réservation, mot de passe)
+    REP -> BD : verrouiller le créneau puis revérifier\n(date, créneau, scénario et statut « validee »)
+    alt le créneau a été pris entre-temps
+        REP --> S : créneau indisponible
+        S --> C : créneau devenu indisponible
+        C -> VFR : afficher le formulaire avec une erreur
+        VFR --> C : HTML du formulaire
+        C --> FR : page du questionnaire
+        FR --> U : affiche l'erreur et invite à choisir un autre créneau
+    else créneau toujours libre
+        REP -> BD : rechercher le client; vérifier son mot de passe\nou créer un nouveau compte avec son hachage
+        alt e-mail connu et mot de passe incorrect
+            BD --> REP : authentification refusée
+            REP --> S : identifiants invalides
+            S --> C : erreur d'authentification
+            C -> VFR : afficher le formulaire avec une erreur
+            VFR --> C : HTML du formulaire
+            C --> FR : page du questionnaire
+            FR --> U : affiche l'erreur
+        else client authentifié ou nouveau compte créé
+            BD --> REP : client prêt
+            REP -> BD : créer ou mettre à jour son équipe
+            REP -> BD : INSERT Reservation dans la même transaction
+            BD --> REP : réservation créée
+            REP --> S : réservation enregistrée
+            S --> C : réservation confirmée
+            C -> VFR : afficher la confirmation
+            VFR --> C : HTML de confirmation
+            C --> FR : page de confirmation
+            FR --> U : affiche la confirmation
+        end
+    end
+end
+
+note right of FR
+  Le navigateur ne reçoit que les créneaux disponibles,
+  pas les informations personnelles des réservations.
+  Chaque changement d'étape entraîne un rechargement complet
+  de la page; aucun JavaScript n'est nécessaire.
+  Le mot de passe n'est jamais conservé en clair;
+  un nouveau compte est créé avec son hachage.
+  Seules les réservations au statut « validee » rendent
+  un créneau indisponible; les autres statuts ne le bloquent pas.
+end note
+
+@enduml

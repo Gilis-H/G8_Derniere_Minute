@@ -1,0 +1,7 @@
+J-1:
+Création de la vm client test et serveur pour les utilisateur de l'equipe de "Derniere minute"
+LOGIN SRV  -> Administrator
+MDP SRV    -> "@dmin123"
+
+LOGIN CLIENT -> CLIENT
+MDP CLIENT -> "MDP123"

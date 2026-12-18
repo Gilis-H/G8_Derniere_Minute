@@ -1,0 +1,33 @@
+J-3:
+Réglage du DNS
+Création de l'AD, UO, groupe, utilisateurs
+
+Mots de passe de chaque utilisateur: Test123*
+Mots de passe des externes/service: TEST123*
+
+UO ACCUEIL:
+les GG et GL R et RW
+
+UO ANIMATION:
+les GG et GL R et RW
+
+UO PREPARATION:
+les GG et GL R et RW
+
+UO EXTERNE:
+les GG et GL R et RW
+
+UO SERVICE:
+les GG et GL R et RW
+
+Plan de sauvegarde théorique:
+Une sauvegarde complete par semaine le samedi a 7h
+une sauvegarde incrémentale par jour au soir a 22h-23h
+
+Création des sauvegardes et mise en place des backups
+1. créer un nouveau disque servant pour stocker les sauvegardes
+2. Une sauvegarde par jour à 22h
+3. Sauvegarde faite manuellement pour le test
+
+Plan de sauvegarde réel:
+Une sauvegarde par jour à 22h

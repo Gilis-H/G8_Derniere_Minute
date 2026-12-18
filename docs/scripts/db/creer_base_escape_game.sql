@@ -1,4 +1,4 @@
--- MariaDB, MLD V5. Installation sur une base vide.
+-- MariaDB, Préparation des séances. Installation sur une base vide.
 -- Exécuter ensuite insert_employes.sql puis insert_items.sql une seule fois.
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE IF NOT EXISTS escape_game CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -106,6 +106,8 @@ CREATE TABLE Reservation (
 
 CREATE TABLE Mallette (
   id_mallette INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_scenario INT UNSIGNED NOT NULL,
+  FOREIGN KEY (id_scenario) REFERENCES Scenario (id_scenario),
   id_preparateur INT UNSIGNED NOT NULL,
   FOREIGN KEY (id_preparateur) REFERENCES Preparateur (id_employe)
 );
@@ -113,7 +115,7 @@ CREATE TABLE Mallette (
 CREATE TABLE Seance (
   id_seance INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   id_responsable INT UNSIGNED NOT NULL,
-  id_mallette INT UNSIGNED NOT NULL,
+  id_mallette INT UNSIGNED NULL,
   id_reservation INT UNSIGNED NOT NULL UNIQUE,
   FOREIGN KEY (id_responsable) REFERENCES Responsable (id_employe),
   FOREIGN KEY (id_mallette) REFERENCES Mallette (id_mallette),

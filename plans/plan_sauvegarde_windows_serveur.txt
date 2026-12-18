@@ -1,0 +1,44 @@
+Que sauvegarder ?
+l'état du systeme, donc le DHCP, DNS, AD, dossiers et fichier, systeme, volumes.
+
+Quelle fréquence ?
+Une sauvegarde par jour a 22h de façon incrémentale
+Une sauvegarde par semaine du serveur au complete
+
+Combien de temps, d'exemplaires ?
+Pendant 1 mois et 3-4 versions
+
+Ou stocker ?
+Dans un disque secondaire servant de stockage pour les sauvegardes
+
+Capacité nécessaire ?
+Le plus possible mais sinon au moins 2x la taille du stockage initial 
+
+Durée maximale de la sauvegarde ?
+Pour la complete, peu etre long (en fonction de la taille des données)
+Pour l'incrémental, assez "rapide" demande quelque minutes et s'exécute la nuit quand peronne ne travaille
+
+Temps de réstauration ?
+Serveur entier: ~1-3h (faut voir la tete de l'ordi aussi)
+DHCP, DNS, AD: ~10minutes
+Fichiers: ~5minutes
+
+Automatique ou manuelle ?
+Auto pour sauvegarde quotidienne
+Manuelle pour sauvegarde hebdomadaire (vm)
+Manuelle pour la restauration
+
+Méthode la plus appropriée ?
+Sur un vrai serveur mais sinon sur vm windows serveur, WS backup et import HyperV
+
+Support le plus approprié ?
+SSD de façon générale mais HDD ici
+Sur HDD (économies)
+- Performance: ok (100 à 150 mo/S)
+- Fiabilité: bof (disque < SSD)
+- Pérénnité: +/- ok (3-5ans à surveillé)
+- Portabilité: ok (se branche et débranche facilement)
+- Prix des supports: ok (c'est pas cher le stockage HDD surtout par rapport à maintenant #datacenter #rama1000€)
+- Compatibilité: ok (HDD)
+- Robustesse: (HDD, sensible a la casse)
+- Emcombrement: ok 
