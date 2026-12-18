@@ -13,6 +13,37 @@ class ReservationCatalogueException extends RuntimeException
 class ReservationModele
 {
     private $connexion;
+    private ?int $clientConfirme = null;
+
+    public function clientConfirme(): ?int
+    {
+        return $this->clientConfirme;
+    }
+
+    public function authentifierClient(string $email, string $mdp): ?int
+    {
+        $q = $this->connexion->prepare('SELECT id_client, mdp FROM Client WHERE email = ?');
+        $q->execute([$email]);
+        $client = $q->fetch(PDO::FETCH_ASSOC);
+        return $client && password_verify($mdp, $client['mdp']) ? (int)$client['id_client'] : null;
+    }
+
+    public function historiqueClient(int $id): array
+    {
+        $q = $this->connexion->prepare(
+            'SELECT r.date_jeu, c.heure_debut, s.nom AS scenario, t.nom AS statut,
+                    e.nom_equipe, r.nb_participants
+             FROM Reservation r
+             JOIN Creneau c ON c.id_creneau = r.id_creneau
+             JOIN Scenario s ON s.id_scenario = r.id_scenario
+             JOIN Statut t ON t.id_statut = r.id_statut
+             JOIN Equipe e ON e.id_equipe = r.id_equipe
+             WHERE r.id_client = ?
+             ORDER BY r.date_jeu DESC, c.heure_debut DESC'
+        );
+        $q->execute([$id]);
+        return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     /**
      * Reçoit la connexion PDO créée par la configuration de l'application.
@@ -126,6 +157,7 @@ class ReservationModele
                 }
                 throw new RuntimeException('La transaction de réservation n’a pas pu être validée.');
             }
+            $this->clientConfirme = $idClient;
             return true;
         } catch (ReservationAuthentificationException $exception) {
             if ($this->connexion->inTransaction()) {
