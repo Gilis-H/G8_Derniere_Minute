@@ -60,3 +60,22 @@ main:has(.suivi) { width: min(96%, 1500px) }
     .champs { grid-template-columns: minmax(0, 1fr); gap: .8rem }
     fieldset { padding: 1rem }
 }
+
+.compte { border-bottom: 1px solid #cddce0; padding-bottom: .8rem; gap: 1rem }
+.compte a { font-weight: 600; text-decoration: none; padding: .5rem 0 }
+.compte a[aria-current], .compte a:hover { box-shadow: inset 0 -3px #096960 }
+.compte form { margin-left: auto }
+#connexion { width: min(92vw, 27rem); color: #153341; border: 0; border-top: 5px solid #096960; border-radius: 1rem; padding: clamp(1.25rem, 5vw, 2rem); box-shadow: 0 24px 80px #10273444 }
+#connexion::backdrop { background: #102734ad; backdrop-filter: blur(4px) }
+#connexion h2 { font-size: 1.65rem; line-height: 1.25 }
+#connexion h2 + p { color: #49616c; margin: .6rem 0 1.5rem }
+#connexion .champ { margin-bottom: 1rem }
+#connexion button { width: 100%; margin-top: .5rem }
+#fermer { float: right; font-size: 1.6rem; line-height: 1; padding: .4rem; text-decoration: none }
+.statut-client { background: #e1f3ef; color: #075f5c; border-radius: 2rem; padding: .35rem .85rem }
+
+.entete-resa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem }
+.resa-client details { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid #d5e0e5 }
+.resa-client summary { color: #075f5c; font-weight: 600; cursor: pointer }
+.resa-client details:last-child summary { color: #942a19 }
+.resa-client form { margin-top: 1rem }

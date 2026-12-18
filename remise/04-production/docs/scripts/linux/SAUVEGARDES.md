@@ -4,7 +4,7 @@ Le script 07 crée une archive locale dans `/var/backups/derniere-minute/`. Elle
 
 ## Installation
 
-Prérequis : les deux sites existent, MySQL est démarré et `sudo mysql --protocol=socket escape_game` fonctionne sans saisie interactive. Ne pas mettre de mot de passe dans le script ou la crontab. Prévoir de la place pour le dump temporaire et la nouvelle archive en plus des précédentes.
+Prérequis : les deux sites existent, MySQL est démarré et `sudo mariadb --protocol=socket escape_game` fonctionne sans saisie interactive. Ne pas mettre de mot de passe dans le script ou la crontab. Prévoir de la place pour le dump temporaire et la nouvelle archive en plus des précédentes.
 
 Depuis PowerShell à la racine du dépôt, remplacer le compte Linux.
 
@@ -44,7 +44,7 @@ sudo /usr/local/sbin/dm-backup
 
 Chaque exécution manuelle compte parmi les **sept dernières archives réussies**. Modifier `conserver` dans le script 07 et relancer 08 pour changer la rétention. Les fichiers de travail et les archives ne sont accessibles qu'à root. Les archives sont compressées, sans chiffrement. Elles peuvent contenir des données personnelles et des secrets applicatifs. Conserver également une copie chiffrée hors du serveur, jamais dans Git.
 
-Le verrou évite deux exécutions simultanées. La rotation suit la vérification gzip et la lecture du sommaire de l'archive. Éviter les déploiements et changements de schéma pendant la sauvegarde. Le [dump transactionnel MySQL](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html) assure la cohérence des tables InnoDB, sans synchroniser les modifications des fichiers web.
+Le verrou évite deux exécutions simultanées. La rotation suit la vérification gzip et la lecture du sommaire de l'archive. Éviter les déploiements et changements de schéma pendant la sauvegarde. Le [dump transactionnel MySQL](https://dev.mysql.com/doc/refman/8.4/en/mariadb-dump.html) assure la cohérence des tables InnoDB, sans synchroniser les modifications des fichiers web.
 
 ## Tester une restauration
 

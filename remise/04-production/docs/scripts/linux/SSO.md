@@ -18,7 +18,7 @@ Resolve-DnsName "_kerberos._tcp.$($ad.DNSRoot)" -Type SRV -Server 192.168.10.3
 setspn.exe -F -Q "HTTP/$site"
 ```
 
-**Utiliser DNSRoot comme valeur de DOMAINE_AD dans config.sh.** Le nom fourni est `www.derniere.minute.lan`. Si DNSRoot renvoie `derniere.minute.lan`, corriger cette valeur avant d'activer le SSO. Le nom du site doit correspondre exactement au nom demandé par le navigateur, au certificat et au SPN. Le SPN commence par HTTP même en HTTPS.
+**Utiliser DNSRoot comme valeur de DOMAINE_AD dans config.sh.** Le domaine attendu est `derniere.minute.lan`. Vérifier DNSRoot sur le contrôleur de domaine. Le nom du site doit correspondre exactement au nom demandé par le navigateur, au certificat et au SPN. Le SPN commence par HTTP même en HTTPS.
 
 Vérifier que les postes du domaine utilisent le DNS AD, que le serveur résout les noms internes et que les horloges sont synchronisées (`w32tm /query /status` sur Windows et `timedatectl` sur Linux). Le nom de l'intranet doit résoudre vers 192.168.10.2. Utiliser un enregistrement A direct.
 

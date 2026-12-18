@@ -1,0 +1,87 @@
+@startuml sequence_responsable
+title Responsable d'équipe — Intranet AlmaLinux avec SSO Kerberos
+hide footbox
+autonumber
+actor "Responsable" as U
+boundary "Navigateur" as N
+participant "Active Directory\nKDC Kerberos" as AD
+control "Apache\nAlmaLinux" as A
+control "responsable.php" as P
+control "Configuration\npreparation.php" as C
+control "PreparationModele" as M
+database "MariaDB\nescape_game" as BD
+boundary "VueResponsable\n+ gabarit" as V
+entity "Mallette" as B
+
+== Authentification SSO sur l'intranet ==
+note over U,N : Session du domaine derniere.minute.lan déjà ouverte
+U -> N : Ouvrir « Mes séances »
+N -> A : GET /responsable.php
+A --> N : HTTP 401 — WWW-Authenticate: Negotiate
+opt Ticket de service absent du cache
+    N -> AD : Demander un ticket pour le service HTTP de l'intranet
+    AD --> N : Ticket de service Kerberos
+end
+N -> A : GET /responsable.php\nAuthorization: Negotiate (jeton Kerberos)
+A -> A : Vérifier le jeton avec la clé du service HTTP
+break Échec de l'authentification
+    A --> N : HTTP 401
+    N --> U : Authentification requise
+end
+
+== Vérification du rôle applicatif ==
+A -> P : Exécuter la page avec REMOTE_USER
+P -> C : Transmettre l'identité SSO (REMOTE_USER)
+C -> C : Vérifier le domaine DERNIERE.MINUTE.LAN\net extraire le login de REMOTE_USER
+C -> BD : Ouvrir la connexion PDO
+BD --> C : Connexion établie
+C --> P : Connexion PDO et login
+P -> M : new PreparationModele(bd, login, true)
+M -> BD : Employe JOIN Responsable sur id_employe\nFiltrer sur Employe.id_ad = login
+BD --> M : id_employe ou aucun résultat
+
+alt Rôle absent
+    M --> P : DomainException (403)
+    P -> V : Afficher le refus d'accès
+    V --> P : HTML
+    P --> A : HTML de refus (403)
+    A --> N : HTTP 403
+    N --> U : Accès refusé
+else Responsable reconnu
+    == Chargement du planning ==
+    P -> M : inventaire()
+    M -> BD : Lire les scénarios et les séances de ce responsable\nRéservations validées, date de jeu >= CURRENT_DATE
+    BD --> M : Scénarios, séances, équipes et horaires
+    M -> BD : Lire les mallettes, énigmes et accessoires
+    BD --> M : Contenu et état du matériel
+    M -> M : Construire les objets et regrouper le matériel requis
+    M --> P : Fiche d'inventaire
+    P -> V : Inclure VueResponsable.php avec la fiche
+    alt Aucune séance
+        V -> V : Afficher « Aucune séance prévue »
+    else Séances trouvées
+        loop Pour chaque séance
+            V -> V : Afficher scénario, équipe, date et heure
+            alt Sans mallette
+                V -> V : Afficher « En attente de préparation »
+            else Mallette affectée
+                V -> B : valide()
+                B --> V : booléen
+                alt Mallette invalide
+                    V -> V : Avertir « Ne pas utiliser »
+                else Mallette valide
+                    V -> V : Afficher l'affectation confirmée par le préparateur,\nles accessoires, les quantités et les fiches d'aide
+                end
+            end
+        end
+    end
+    V --> P : HTML de la page
+    P --> A : HTML du planning (200)
+    A --> N : HTTP 200
+    N --> U : Afficher « Mes séances »
+    opt Une fiche d'aide est disponible
+        U -> N : Déplier la fiche
+        N --> U : Montrer la consigne et la solution déjà chargées
+    end
+end
+@enduml

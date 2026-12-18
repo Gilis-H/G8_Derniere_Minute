@@ -1,0 +1,125 @@
+@startuml
+title Dernière Minute — MariaDB · * clé primaire, flèche vers la table référencée
+hide circle
+left to right direction
+entity Departement {
+  * code_departement : CHAR(3)
+  nom : VARCHAR(100)
+}
+entity Fonction {
+  * id_fonction : INT
+  libelle : VARCHAR(100)
+}
+entity Employe {
+  * id_employe : INT
+  code_departement : CHAR(3)
+  id_fonction : INT
+  nom : VARCHAR(255)
+  prenom : VARCHAR(100)
+  id_ad : VARCHAR(100)
+}
+entity Agent_accueil {
+  * id_employe : INT
+}
+entity Responsable {
+  * id_employe : INT
+}
+entity Preparateur {
+  * id_employe : INT
+}
+entity Client {
+  * id_client : INT
+  nom : VARCHAR(255)
+  prenom : VARCHAR(100)
+  email : VARCHAR(254)
+  mdp : VARCHAR(255)
+}
+entity Equipe {
+  * id_equipe : INT
+  id_client : INT
+  nom_equipe : VARCHAR(100)
+}
+entity Creneau {
+  * id_creneau : INT
+  heure_debut : TIME
+}
+entity Scenario {
+  * id_scenario : INT
+  nom : VARCHAR(255)
+}
+entity Statut {
+  * id_statut : INT
+  nom : VARCHAR(50)
+}
+entity Reservation {
+  * id_reservation : INT
+  id_agent_accueil : INT
+  id_creneau : INT
+  id_equipe : INT
+  id_client : INT
+  id_statut : INT
+  id_scenario : INT
+  date_reservation : DATETIME
+  date_jeu : DATE
+  nb_participants : INT
+}
+entity Mallette {
+  * id_mallette : INT
+  id_scenario : INT
+  id_preparateur : INT
+}
+entity Seance {
+  * id_seance : INT
+  id_responsable : INT
+  id_mallette : INT
+  id_reservation : INT
+}
+entity type_enigme {
+  * id_type_enigme : INT
+  nom : VARCHAR(100)
+}
+entity categorie_accessoire {
+  * id_cat_accessoire : INT
+  nom : VARCHAR(100)
+}
+entity Enigme {
+  * id_enigme : INT
+  id_mallette : INT
+  id_type_enigme : INT
+  nom_enigme : VARCHAR(255)
+  consigne : TEXT
+  solution : TEXT
+}
+entity Accessoire {
+  * id_accessoire : INT
+  id_mallette : INT
+  id_cat_accessoire : INT
+  id_enigme : INT
+  nom_accessoire : VARCHAR(255)
+  operationnel : BOOLEAN
+  commentaire : TEXT
+  quantite : INT
+}
+Employe --> Departement : code_departement → code_departement
+Employe --> Fonction : id_fonction → id_fonction
+Agent_accueil --> Employe : id_employe → id_employe
+Responsable --> Employe : id_employe → id_employe
+Preparateur --> Employe : id_employe → id_employe
+Equipe --> Client : id_client → id_client
+Reservation --> Agent_accueil : id_agent_accueil → id_employe
+Reservation --> Creneau : id_creneau → id_creneau
+Reservation --> Client : id_client → id_client
+Reservation --> Equipe : id_equipe, id_client → id_equipe, id_client
+Reservation --> Statut : id_statut → id_statut
+Reservation --> Scenario : id_scenario → id_scenario
+Mallette --> Scenario : id_scenario → id_scenario
+Mallette --> Preparateur : id_preparateur → id_employe
+Seance --> Responsable : id_responsable → id_employe
+Seance --> Mallette : id_mallette → id_mallette
+Seance --> Reservation : id_reservation → id_reservation
+Enigme --> Mallette : id_mallette → id_mallette
+Enigme --> type_enigme : id_type_enigme → id_type_enigme
+Accessoire --> Mallette : id_mallette → id_mallette
+Accessoire --> Enigme : id_enigme → id_enigme
+Accessoire --> categorie_accessoire : id_cat_accessoire → id_cat_accessoire
+@enduml
