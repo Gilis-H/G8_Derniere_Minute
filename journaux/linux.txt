@@ -1,28 +1,125 @@
-utilisateur du serveur : admin
-mdp : root123
+Serveur Linux - suivi des changements confirmes
+Mis a jour le 18/12/2026
 
-partitionement:
+Reseau
+------
+- AlmaLinux.
+- Interface du VLAN 10 : eth0 = 192.168.10.2/29.
+- Passerelle du VLAN 10 : 192.168.10.1.
+- DNS Active Directory : 192.168.10.3.
+- eth1 = 172.31.94.43/20, raccordee au Default Switch Hyper-V pour l'acces aux depots.
+- Routes vers les VLAN 20, 30 et 40 via 192.168.10.1.
+- Les noms intranet.derniere.minute.lan et extranet.derniere.minute.lan pointent vers 192.168.10.2.
 
-Point de montage	Taille	Type	Système de fichiers
-/boot/efi	        600 Mio	partition standard	EFI System Partition
-/boot	            1 Gio	partition standard	xfs
-swap	            4 Gio	LVM	swap
-/	                20 Gio	LVM	xfs
-/var	            14 Gio	LVM	xfs
+Services et sites
+-----------------
+- Apache (httpd) et PHP-FPM servent deux hotes virtuels HTTPS sur le port 443.
+- Le port 80 reste refuse.
+- firewalld autorise HTTPS; SSH est limite au poste d'administration 192.168.10.5. Les ports MySQL 3306/33060 ne sont pas exposes.
+- Racine des sites : /var/www/derniere-minute.
+- Document roots :
+  - intranet : /var/www/derniere-minute/intranet/public
+  - extranet : /var/www/derniere-minute/extranet/public
+- Pools PHP-FPM isoles : dm-intranet et dm-extranet.
+- Sessions :
+  - /var/lib/php/session/intranet, proprietaire dm-intranet, mode 0700.
+  - /var/lib/php/session/extranet, proprietaire dm-extranet, mode 0700.
+- Le parent /var/lib/php/session accorde uniquement le droit de traversee aux deux utilisateurs via ACL.
+- Les pools conservent leurs variables env[]; les secrets ne sont pas notes dans ce fichier.
+- SELinux a ete reapplique aux sites et aux certificats avec restorecon.
 
-ip: 192.168.10.3
-route : 192.168.10.1
+Base de donnees
+---------------
+- MariaDB utilise le socket local; skip-networking est active.
+- Base : escape_game.
+- Utilisateur applicatif : dm_app@localhost, droits limites a la base escape_game.
+- Les pools PHP-FPM transmettent DB_USER et DB_PASSWORD a l'application. Aucun mot de passe ne doit etre stocke dans le depot ou ce journal.
+- Le schema, les employes, les accessoires, les scenarios et les creneaux ont ete importes depuis les scripts SQL du projet.
 
-2 carte reseau: une externe sur le sous reseau 
-une default switch pour que le serveur linux soit connecté a internet pour installer les services.
+Acces intranet
+--------------
+- Apache conserve le SSO et l'autorisation globale des reseaux 192.168.20.0/27, 192.168.30.0/27 et 192.168.40.0/27.
+- L'application applique ensuite un filtrage par adresse source :
+  - VLAN 20 : accueil.php.
+  - VLAN 30 : responsable.php.
+  - VLAN 40 : preparation.php.
+- Les pages internes ne sont pas deployees dans le document root extranet.
+- Le switch n'a pas ete modifie durant ces operations.
 
-installation de httpd (sudo dnf install)
+Deploiement et permissions
+--------------------------
+- L'application a ete remplacee dans les deux racines depuis le paquet app-vlan-access.tar.
+- Le fichier de connexion MariaDB propre a chaque site et l'index.html provisoire ont ete preserves.
+- ACL de lecture/traversee : dm-intranet et dm-extranet sur leur application; apache sur les ressources statiques CSS, JS et images.
+- Sauvegardes creees avant le dernier remplacement :
+  - /var/www/derniere-minute/intranet.bak-20261218-121349
+  - /var/www/derniere-minute/extranet.bak-20261218-121349
+- php-fpm -t et httpd -t ont reussi; reservation.php et reservations.css repondent HTTP 200.
+- Les tests unitaires du filtrage VLAN ont reussi. Il reste a valider les acces depuis un poste dans chaque VLAN.
 
+Commandes utilisees pour le dernier deploiement
+-----------------------------------------------
+Extraction et tests du paquet :
 
-ajout d'un index.html dans var/www/html/
+    mkdir -p "$HOME/deploy-vlan-access"
+    tar -xf "$HOME/app-vlan-access.tar" -C "$HOME/deploy-vlan-access"
+    test -f "$HOME/deploy-vlan-access/app/services/AccesVlan.php" && echo VLAN_CODE_OK
+    test -f "$HOME/deploy-vlan-access/tests/acces_vlan.php" && echo TEST_OK
+    test ! -e "$HOME/deploy-vlan-access/app/config/_connection_bd.php" && echo DB_CONFIG_PRESERVED
+    php "$HOME/deploy-vlan-access/tests/acces_vlan.php"
 
-une page s'affiche quand on tape l'ip du serveur (192.168.10.2) dans une url.
+Sauvegardes deja effectuees avant ces commandes (suffixe 20261218-121349). Synchronisation :
 
-ajout des services necessaire pour le serveur web
+    sudo rsync -a --delete --exclude='/config/_connection_bd.php' --exclude='/public/index.html' \
+      "$HOME/deploy-vlan-access/app/" /var/www/derniere-minute/intranet/
+    for f in /var/www/derniere-minute/extranet/public/accueil.php /var/www/derniere-minute/extranet/public/preparation.php /var/www/derniere-minute/extranet/public/responsable.php; do
+      if [ -f "$f" ]; then sudo rm -v -- "$f"; else echo "Absent : $f"; fi
+    done
+    sudo rsync -a --delete --exclude='/config/_connection_bd.php' --exclude='/public/index.html' \
+      --exclude='/public/accueil.php' --exclude='/public/preparation.php' \
+      --exclude='/public/responsable.php' --exclude='/public/css/preparation.css' \
+      --exclude='/public/js/planning.js' \
+      "$HOME/deploy-vlan-access/app/" /var/www/derniere-minute/extranet/
 
-connexion en ssh avec une clé publique possible
+Reapplication des contextes SELinux et des ACL :
+
+    sudo restorecon -RF /var/www/derniere-minute/intranet /var/www/derniere-minute/extranet
+    sudo setfacl -R -m u:dm-intranet:rX /var/www/derniere-minute/intranet
+    sudo setfacl -R -m u:dm-extranet:rX /var/www/derniere-minute/extranet
+    sudo setfacl -m u:apache:--x /var/www/derniere-minute/intranet/public /var/www/derniere-minute/extranet/public
+    sudo setfacl -m u:dm-intranet:--x /var/lib/php/session
+    sudo setfacl -m u:dm-extranet:--x /var/lib/php/session
+    for site in intranet extranet; do
+      for asset in css js images; do
+        path="/var/www/derniere-minute/$site/public/$asset"
+        if [ -d "$path" ]; then sudo setfacl -R -m u:apache:rX "$path"; fi
+      done
+    done
+    sudo -u dm-intranet sh -c 'p=/var/lib/php/session/intranet/.permcheck-$$; : > "$p" && rm -f "$p" && echo INTRANET_SESSION_OK'
+
+La commande de verification de session extranet a ete interrompue en deux lignes et a echoue; la refaire avant toute intervention si ce controle est requis.
+
+Verification de configuration et redemarrage :
+
+    sudo php-fpm -t
+    sudo httpd -t
+    sudo systemctl restart php-fpm
+    sudo systemctl reload httpd
+    curl -k -I https://extranet.derniere.minute.lan/reservation.php
+    curl -k -I https://extranet.derniere.minute.lan/css/reservations.css
+
+Scripts du projet associes a la configuration du serveur
+--------------------------------------------------------
+- 01_pare_feu.sh : regles SSH/HTTPS et restriction de l'administration.
+- 02_services.sh : services web, PHP-FPM et base MariaDB/MySQL.
+- 03_sites.sh : hotes virtuels HTTPS, pools PHP-FPM et dossiers de session.
+- 04_base.sh : import du schema et des donnees SQL.
+- 05_sso.sh : authentification Kerberos/GSSAPI de l'intranet.
+- 06_verifier.sh : controles des services, ports, sessions et pages.
+- 07_sauvegarde.sh et 08_installer_cron.sh : sauvegarde et planification quotidienne.
+
+Le dernier remplacement applicatif a ete realise avec les commandes rsync et ACL ci-dessus. Aucun script de deploiement applicatif dedie n'a ete utilise.
+
+Securite
+--------
+- Un ancien mot de passe figurait dans ce journal; il a ete retire. Le faire tourner s'il est encore actif.

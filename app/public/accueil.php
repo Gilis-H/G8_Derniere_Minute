@@ -1,5 +1,8 @@
 <?php
 
+require_once __DIR__ . '/../services/AccesVlan.php';
+AccesVlan::exiger('accueil.php');
+
 session_start();
 if (!isset($_SESSION['jeton_csrf_accueil'])) {
     $_SESSION['jeton_csrf_accueil'] = bin2hex(random_bytes(32));

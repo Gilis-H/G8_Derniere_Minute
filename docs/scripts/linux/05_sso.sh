@@ -33,6 +33,7 @@ GssapiSSLonly On
 GssapiBasicAuth Off
 GssapiLocalName Off
 <RequireAll>
+    # Apache filtre le reseau et le SSO; AccesVlan.php applique le VLAN propre a chaque page.
     Require ip $RESEAUX_INTERNES
     Require valid-user
     Require expr "%{REMOTE_USER} =~ /@${realm//./[.]}$/"

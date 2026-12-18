@@ -21,9 +21,15 @@ for site in intranet extranet; do
     if ! id "$utilisateur" >/dev/null 2>&1; then
         useradd --system --user-group --no-create-home --shell /sbin/nologin "$utilisateur"
     fi
-    # Les processus PHP ne doivent pas pouvoir lire la keytab du groupe apache.
+    # Les processus PHP gardent des sessions privées, mais doivent traverser le parent commun.
     install -d -o "$utilisateur" -g "$utilisateur" -m 0700 "/var/lib/php/session/$site"
-    cat > "/etc/php-fpm.d/dm-$site.conf" <<EOF
+    setfacl -m "u:$utilisateur:--x" /var/lib/php/session
+    pool="/etc/php-fpm.d/dm-$site.conf"
+    env_lignes=()
+    if [[ -f $pool ]]; then
+        mapfile -t env_lignes < <(sed -n '/^[[:space:]]*env\[/p' "$pool")
+    fi
+    cat > "$pool" <<EOF
 [dm-$site]
 user = $utilisateur
 group = $utilisateur
@@ -37,6 +43,11 @@ php_admin_value[session.save_path] = /var/lib/php/session/$site
 php_admin_flag[display_errors] = off
 php_admin_flag[log_errors] = on
 EOF
+    if ((${#env_lignes[@]})); then
+        printf '%s\n' "${env_lignes[@]}" >> "$pool"
+    fi
+    chmod 600 "$pool"
+    unset env_lignes
     public="$RACINE/$site/public"
     install -d -m 755 "$public"
     if [[ ! -e $public/index.php && ! -e $public/index.html ]]; then
@@ -119,3 +130,5 @@ systemctl enable httpd
 systemctl restart httpd
 httpd -S
 openssl x509 -in "$crt" -noout -fingerprint -sha256 -enddate
+echo "Les env[] existants des pools sont conservés sans afficher leurs valeurs."
+echo "Le script 04 configure DB_USER et DB_PASSWORD sans afficher le secret."

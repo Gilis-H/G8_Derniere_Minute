@@ -2,10 +2,16 @@
 
 date_default_timezone_set('Europe/Brussels');
 
-$hote = 'localhost';
-$nomBD = 'escape_game';
-$user = 'root';
-$mdp = '';
+$hote = getenv('DB_HOST') ?: 'localhost';
+$nomBD = getenv('DB_NAME') ?: 'escape_game';
+$user = getenv('DB_USER');
+$mdp = getenv('DB_PASSWORD');
+
+if (!is_string($user) || $user === '' || $user === 'root' || !is_string($mdp) || $mdp === '') {
+    error_log('Database credentials are missing or invalid.');
+    http_response_code(500);
+    exit('La connexion à la base de données est indisponible.');
+}
 
 try {
     $bd = new PDO(

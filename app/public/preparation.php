@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../services/AccesVlan.php';
+AccesVlan::exiger('preparation.php');
 require __DIR__ . '/../config/preparation.php';
 $titre = 'Préparation';
 $lienAccueil = 'preparation.php';

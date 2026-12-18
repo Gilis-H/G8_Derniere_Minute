@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# AlmaLinux 9 dédié au projet, avec la version MySQL des dépôts AlmaLinux.
+# AlmaLinux 9 dédié au projet, avec MariaDB depuis les dépôts AlmaLinux.
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 dnf install -y httpd mod_ssl php-fpm php-cli php-mysqlnd mysql-server mysql \
-    openssl policycoreutils policycoreutils-python-utils
+    openssl policycoreutils policycoreutils-python-utils acl rsync
 # Le site PHP et la base communiquent via le socket Unix de MySQL.
 cat > /etc/my.cnf.d/zz-derniere-minute.cnf <<'EOF'
 [mysqld]
