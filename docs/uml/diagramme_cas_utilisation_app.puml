@@ -1,0 +1,129 @@
+@startuml diagramme_cas_utilisation_app
+title Cas d'utilisation — fonctionnalités de app
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Visiteur / client" as Client
+actor "Personnel chargé\nde l'accueil" as Accueil
+actor "Préparateur" as Preparateur
+actor "Responsable\nd'équipe" as Responsable
+actor "Service AD / Kerberos" as AD
+
+rectangle "Application Escape Game" {
+    package "Réservation et espace client" {
+        usecase "Réserver une séance" as Reserver
+        usecase "Choisir une date\net un scénario" as Choisir
+        usecase "Consulter les créneaux\ndisponibles" as Disponibilites
+        usecase "Revérifier la disponibilité\ndu créneau choisi" as VerifierCreneau
+        usecase "Créer un compte client\nou authentifier le client" as Compte
+        usecase "Consulter ses réservations\nà venir" as Avenir
+        usecase "Consulter son historique" as Historique
+        usecase "Modifier une réservation" as Modifier
+        usecase "Annuler une réservation" as Annuler
+        usecase "Vérifier qu'une réservation\nest modifiable" as VerifModification
+        usecase "Vérifier les conditions\nd'annulation" as VerifAnnulation
+        usecase "Se déconnecter" as Deconnexion
+    }
+
+    package "Suivi des réservations — accueil" {
+        usecase "Consulter les réservations\nà venir" as SuiviReservations
+        usecase "Modifier le statut\nd'une réservation" as ModifierStatut
+    }
+
+    package "Intranet — préparation" {
+        usecase "Consulter le planning\net l'inventaire" as ConsulterPlanning
+        usecase "Créer une mallette" as CreerMallette
+        usecase "Inspecter une mallette\nou le stock" as Inspecter
+        usecase "Contrôler un accessoire\n(conforme / défectueux)" as ControlerAccessoire
+        usecase "Affecter ou retirer une\nmallette d'une séance" as Affecter
+        usecase "Supprimer une mallette\nnon utilisée" as Supprimer
+        usecase "S'authentifier à l'intranet\n(SSO Kerberos)" as SSO
+        usecase "Vérifier le rôle applicatif" as VerifierRole
+        usecase "Vérifier la conformité\net la disponibilité" as VerifierMallette
+        usecase "Vérifier la compatibilité\ndu planning" as VerifierPlanning
+        usecase "Vérifier qu'aucune séance\nn'utilise la mallette" as VerifierUtilisation
+    }
+
+    package "Intranet — responsable d'équipe" {
+        usecase "Consulter ses séances\nà venir" as MesSeances
+        usecase "Consulter l'affectation,\nle matériel et les fiches d'aide" as DetailsSeance
+    }
+}
+
+Client -- Reserver
+Client -- Avenir
+Client -- Historique
+Client -- Modifier
+Client -- Annuler
+Client -- Deconnexion
+
+Reserver ..> Choisir : <<include>>
+Reserver ..> Disponibilites : <<include>>
+Reserver ..> VerifierCreneau : <<include>>
+Reserver ..> Compte : <<include>>
+Modifier ..> VerifModification : <<include>>
+Modifier ..> VerifierCreneau : <<include>>
+Annuler ..> VerifAnnulation : <<include>>
+
+Accueil -- SuiviReservations
+Accueil -- ModifierStatut
+
+Preparateur -- ConsulterPlanning
+Preparateur -- CreerMallette
+Preparateur -- Inspecter
+Preparateur -- ControlerAccessoire
+Preparateur -- Affecter
+Preparateur -- Supprimer
+
+ConsulterPlanning ..> SSO : <<include>>
+ConsulterPlanning ..> VerifierRole : <<include>>
+CreerMallette ..> SSO : <<include>>
+CreerMallette ..> VerifierRole : <<include>>
+Inspecter ..> SSO : <<include>>
+Inspecter ..> VerifierRole : <<include>>
+ControlerAccessoire ..> SSO : <<include>>
+ControlerAccessoire ..> VerifierRole : <<include>>
+Affecter ..> SSO : <<include>>
+Affecter ..> VerifierRole : <<include>>
+Supprimer ..> SSO : <<include>>
+Supprimer ..> VerifierRole : <<include>>
+AD -- SSO
+
+CreerMallette ..> VerifierMallette : <<include>>
+Affecter ..> VerifierMallette : <<include>>
+Affecter ..> VerifierPlanning : <<include>>
+Supprimer ..> VerifierUtilisation : <<include>>
+
+Responsable -- MesSeances
+Responsable -- DetailsSeance
+MesSeances ..> SSO : <<include>>
+MesSeances ..> VerifierRole : <<include>>
+DetailsSeance ..> MesSeances : <<extend>>
+
+note bottom of Client
+  Les fonctions de l'espace client nécessitent une session.
+  La réservation crée un compte si l'adresse e-mail est nouvelle,
+  sinon elle authentifie le compte existant.
+  La modification est permise uniquement pour une réservation
+  future en attente; l'annulation est permise jusqu'à 24 h
+  avant la séance, pour une réservation future active.
+end note
+
+note bottom of Preparateur
+  Apache authentifie l'employé par Kerberos et transmet REMOTE_USER;
+  l'application vérifie ensuite le rôle en base à chaque requête.
+  Une mallette référencée par une séance ne peut pas être supprimée.
+end note
+
+note bottom of Responsable
+  Le responsable ne peut consulter que ses séances validées
+  du jour et à venir. Les détails d'une mallette s'affichent
+  si elle est affectée et conforme.
+end note
+
+note bottom of Reserver
+  Seuls les créneaux du scénario et de la date choisis sont proposés.
+  La disponibilité est revérifiée au moment de l'enregistrement;
+  les réservations confirmées rendent le créneau indisponible.
+end note
+@enduml
