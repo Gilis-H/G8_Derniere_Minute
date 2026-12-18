@@ -297,104 +297,7 @@ policy condition C_ALL_LINUX destination ip 192.168.10.2
 policy condition C_ANI_TO_OTH source network group NET_ANI destination network group OTH_ANI
 policy condition C_DB_LINUX destination ip 192.168.10.2 service group SVC_DB
 policy condition C_WEB_LINUX destination ip 192.168.10.2 service group SVC_WEB
-policy action A_ALLOW
-policy action A_DENY disposition deny
-policy rule R_ADMIN_WIN precedence 450 condition C_ADMIN_WIN action A_DENY
-policy rule R_DB_LINUX precedence 400 condition C_DB_LINUX action A_DENY
-policy rule R_ISOL_ACC precedence 200 condition C_ACC_TO_OTH action A_DENY
-policy rule R_ISOL_ANI precedence 200 condition C_ANI_TO_OTH action A_DENY
-policy rule R_DENY_LINUX precedence 100 condition C_ALL_LINUX action A_DENY
-qos apply
-! Policy manager :
-! Session manager :
-session banner cli /flash/working/banner.txt
-! SNMP :
-! RIP :
-! IPv6 :
-! IP multicast :
-! IPRM :
-! RIPng :
-! Health monitor :
-health threshold temperature 78
-! Interface :
-interfaces 1/47 admin down
-interfaces 1/48 admin down
-interfaces 1/49 admin down
-interfaces 1/50 admin down
-! Udld :
-! Port Mapping :
-! Link Aggregate :
-! VLAN AGG:
-! 802.1Q :
-vlan 10 802.1q 1/49 "TAG PORT 1/49 VLAN 10"
-vlan 20 802.1q 1/49 "TAG PORT 1/49 VLAN 20"
-vlan 30 802.1q 1/49 "TAG PORT 1/49 VLAN 30"
-vlan 40 802.1q 1/49 "TAG PORT 1/49 VLAN 40"
-! Spanning tree :
-bridge mode 1x1
-! Bridging :
-! Bridging :
-! Port mirroring :
-! UDP Relay :
-ip helper address 192.168.10.3
-! System service :
-swlog output socket 192.168.10.2
-swlog console level info
-! SSH :
-! VRRP :
-! Web :
-! AMAP :
-! Lan  Power :
-! NTP :
-ntp server 192.168.10.3 key 0 version 4 minpoll 6
-ntp client enable
-! RDP :
-! VLAN STACKING:
-! EFM-OAM :
-! SAA :
-! Loopback-detection :
-loopback-detection enable
-loopback-detection port 1/5 enable
-loopback-detection port 1/6 enable
-loopback-detection port 1/7 enable
-loopback-detection port 1/8 enable
-loopback-detection port 1/9 enable
-loopback-detection port 1/10 enable
-loopback-detection port 1/11 enable
-loopback-detection port 1/12 enable
-loopback-detection port 1/13 enable
-loopback-detection port 1/14 enable
-loopback-detection port 1/15 enable
-loopback-detection port 1/16 enable
-loopback-detection port 1/17 enable
-loopback-detection port 1/18 enable
-loopback-detection port 1/19 enable
-loopback-detection port 1/20 enable
-loopback-detection port 1/21 enable
-loopback-detection port 1/22 enable
-loopback-detection port 1/23 enable
-loopback-detection port 1/24 enable
-loopback-detection port 1/25 enable
-loopback-detection port 1/26 enable
-loopback-detection port 1/27 enable
-loopback-detection port 1/28 enable
-loopback-detection port 1/29 enable
-loopback-detection port 1/30 enable
-loopback-detection port 1/31 enable
-loopback-detection port 1/32 enable
-loopback-detection port 1/33 enable
-loopback-detection port 1/34 enable
-loopback-detection port 1/35 enable
-loopback-detection port 1/36 enable
-loopback-detection port 1/37 enable
-loopback-detection port 1/38 enable
-loopback-detection port 1/39 enable
-loopback-detection port 1/40 enable
-loopback-detection port 1/41 enable
-loopback-detection port 1/42 enable
-loopback-detection port 1/43 enable
-loopback-detection port 1/44 enable
-loopback-detection port 1/45 enable
+polick-detection port 1/45 enable
 loopback-detection port 1/46 enable
 ! ERP :
 ! TEST-OAM :
@@ -526,7 +429,104 @@ copy working certified
 ! show active policy rule
 ! show configuration status
 ! ping 192.168.10.3
-
+cy action A_ALLOW
+policy action A_DENY disposition deny
+policy rule R_ADMIN_WIN precedence 450 condition C_ADMIN_WIN action A_DENY
+policy rule R_DB_LINUX precedence 400 condition C_DB_LINUX action A_DENY
+policy rule R_ISOL_ACC precedence 200 condition C_ACC_TO_OTH action A_DENY
+policy rule R_ISOL_ANI precedence 200 condition C_ANI_TO_OTH action A_DENY
+policy rule R_DENY_LINUX precedence 100 condition C_ALL_LINUX action A_DENY
+qos apply
+! Policy manager :
+! Session manager :
+session banner cli /flash/working/banner.txt
+! SNMP :
+! RIP :
+! IPv6 :
+! IP multicast :
+! IPRM :
+! RIPng :
+! Health monitor :
+health threshold temperature 78
+! Interface :
+interfaces 1/47 admin down
+interfaces 1/48 admin down
+interfaces 1/49 admin down
+interfaces 1/50 admin down
+! Udld :
+! Port Mapping :
+! Link Aggregate :
+! VLAN AGG:
+! 802.1Q :
+vlan 10 802.1q 1/49 "TAG PORT 1/49 VLAN 10"
+vlan 20 802.1q 1/49 "TAG PORT 1/49 VLAN 20"
+vlan 30 802.1q 1/49 "TAG PORT 1/49 VLAN 30"
+vlan 40 802.1q 1/49 "TAG PORT 1/49 VLAN 40"
+! Spanning tree :
+bridge mode 1x1
+! Bridging :
+! Bridging :
+! Port mirroring :
+! UDP Relay :
+ip helper address 192.168.10.3
+! System service :
+swlog output socket 192.168.10.2
+swlog console level info
+! SSH :
+! VRRP :
+! Web :
+! AMAP :
+! Lan  Power :
+! NTP :
+ntp server 192.168.10.3 key 0 version 4 minpoll 6
+ntp client enable
+! RDP :
+! VLAN STACKING:
+! EFM-OAM :
+! SAA :
+! Loopback-detection :
+loopback-detection enable
+loopback-detection port 1/5 enable
+loopback-detection port 1/6 enable
+loopback-detection port 1/7 enable
+loopback-detection port 1/8 enable
+loopback-detection port 1/9 enable
+loopback-detection port 1/10 enable
+loopback-detection port 1/11 enable
+loopback-detection port 1/12 enable
+loopback-detection port 1/13 enable
+loopback-detection port 1/14 enable
+loopback-detection port 1/15 enable
+loopback-detection port 1/16 enable
+loopback-detection port 1/17 enable
+loopback-detection port 1/18 enable
+loopback-detection port 1/19 enable
+loopback-detection port 1/20 enable
+loopback-detection port 1/21 enable
+loopback-detection port 1/22 enable
+loopback-detection port 1/23 enable
+loopback-detection port 1/24 enable
+loopback-detection port 1/25 enable
+loopback-detection port 1/26 enable
+loopback-detection port 1/27 enable
+loopback-detection port 1/28 enable
+loopback-detection port 1/29 enable
+loopback-detection port 1/30 enable
+loopback-detection port 1/31 enable
+loopback-detection port 1/32 enable
+loopback-detection port 1/33 enable
+loopback-detection port 1/34 enable
+loopback-detection port 1/35 enable
+loopback-detection port 1/36 enable
+loopback-detection port 1/37 enable
+loopback-detection port 1/38 enable
+loopback-detection port 1/39 enable
+loopback-detection port 1/40 enable
+loopback-detection port 1/41 enable
+loopback-detection port 1/42 enable
+loopback-detection port 1/43 enable
+loopback-detection port 1/44 enable
+loopba
 J-5:
 Remmetre a zéro le switch
 
