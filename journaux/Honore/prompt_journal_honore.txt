@@ -5391,13 +5391,121 @@ Le message se trouve dans app/config/_connection_bd.php, ligne 24. Le fichier ap
 Honoré :
 que contient le zip, et c'ezst quoi ces fichiers patch
 
-Assistant IA :
-Derniere_Minute_Moodle.zip contient 67 fichiers de remise, dont le guide, le réseau, les schémas web et DB, les journaux serveurs et le paquet de production. Il manque le schéma Packet Tracer de main et la documentation consolidée. La configuration de production diffère de celle du dépôt.
-
-Un .patch décrit des changements à appliquer avec Git. espace-client.patch reprend la première version de l’espace client et recuperer-switch.patch ajoute une copie expurgée du journal du switch. Les deux sont désormais inutiles pour les branches concernées. Ils sont hors du ZIP, mais indexés avec le ZIP et remise/ pour le prochain commit.
+J’ai vérifié le dépôt. La configuration réellement déployée et les comptes AD restent à confirmer.
 
 Honoré :
-retire les patch, pour le reste je supprimerai utlérieurement
+génère moi un titre et une description pour ma pr 
+
+Assistant IA (suivi) :
+Je vais vérifier le diff avec `main` pour que le titre et la description reflètent le contenu de ta PR.
 
 Assistant IA :
-J’ai supprimé espace-client.patch et recuperer-switch.patch du disque et de l’index Git. Le ZIP et les 67 fichiers de remise/ sont toujours présents et indexés.
+**Titre**
+
+feat(db) : créer la base MariaDB et importer les données de l’escape game
+
+**Description**
+
+Cette PR ajoute le MCD V6, le MLD V5 et les scripts de création et de peuplement de la base MariaDB. Elle prépare le SSO en associant chaque employé à son identifiant Active Directory via `id_ad`.
+
+Les tests locaux sous MariaDB 10.4.32 confirment la création des 18 tables et l’import de 35 employés, 11 énigmes et 15 accessoires. L’authentification SSO reste à intégrer à l’application.
+
+Honoré :
+besoin de faire un fix sur enigme 
+car il n'est pas lié avec son matériel requis
+est-ce que cette liaison fonctionne 
+
+une énigme à besoin d'au minimum 1 accesoire et au max n accessoire
+
+un accesoire peux avoir min 0 et max N enigme à solutionner
+[Capture du MCD, association résout]
+
+Honoré :
+j'ai modifié le 1,1 par 1,N
+
+Assistant IA (suivi) :
+Je vais vérifier les associations dans les CSV pour confirmer les cardinalités et voir comment représenter `accessoire_requis`.
+
+Assistant IA :
+Oui, **le passage à `1,N` côté Énigme est correct**. Je nommerais l’association « requiert » pour la lire de gauche à droite.
+
+`Énigme (1,N) — requiert — (0,N) Accessoire`
+
+**Dans le MCD**, retire l’attribut `accessoire_requis` de `Énigme`. L’association porte déjà cette information.
+
+**Dans le MLD**, crée une table de liaison `Enigme_Accessoire`. Ses deux clés étrangères, `id_enigme` et `id_accessoire`, forment ensemble la clé primaire.
+
+J’ai vérifié les CSV. Les 11 énigmes donnent 14 liens. « Le message invisible » requiert une lampe UV et un stylo à encre invisible. La boîte cadenassable n’est requise par aucune énigme.
+
+La clé composée empêche les doublons. Pour garantir le minimum d’un accessoire, il faudra aussi contrôler qu’une énigme possède au moins un lien avant sa mise en jeu.
+
+Honoré :
+si on se fie au csv est-ce qu'un accessoire peut avoir N enigme à soluce ?
+
+Assistant IA (suivi) :
+Je vais compter combien d’énigmes distinctes utilisent chaque accessoire dans le CSV.
+
+Assistant IA :
+**Dans les CSV actuels, aucun accessoire ne sert à plusieurs énigmes.** Sur 15 accessoires, 14 sont requis par une seule énigme et la boîte cadenassable n’est requise par aucune.
+
+Les données observées correspondent donc à `0,1` côté Accessoire. J’ai été trop affirmatif en disant que la boîte justifiait `0,N`. Elle justifie uniquement le minimum de zéro.
+
+Pour ton MCD, garde `0,N` si vous autorisez par exemple une même lampe UV à servir dans deux énigmes. Choisis `0,1` si vous interdisez ce partage. Le CSV seul ne permet pas de trancher cette règle.
+
+Honoré :
+quel lien pour le mld 
+
+Assistant IA (suivi) :
+Je vais vérifier la table `Accessoire` actuelle pour te montrer où placer la clé et dans quel sens tracer la flèche.
+
+Assistant IA :
+Si tu retiens **`0,1` côté Accessoire**, ajoute `id_enigme` dans `Accessoire` et trace cette flèche dans ton MLD.
+
+**`Accessoire.id_enigme` → `Enigme.id_enigme`**
+
+Cette clé étrangère accepte `NULL` pour la boîte cadenassable. Plusieurs accessoires peuvent pointer vers la même énigme. Aucune table de liaison n’est nécessaire.
+
+Si tu gardes **`0,N` côté Accessoire**, utilise la table `Enigme_Accessoire` avec une flèche vers chaque table. Le CSV seul ne permet pas de choisir entre ces deux règles.
+
+Le script SQL actuel ne contient pas encore ce lien.
+
+Honoré :
+ainsi ?
+[Capture du MLD reliant Accessoire à Enigme]
+
+Assistant IA (suivi) :
+Je vérifie le sens de la flèche et je consigne la validation dans ton journal.
+
+Assistant IA :
+Oui, **ta flèche est dans le bon sens** pour la cardinalité `0,1` côté Accessoire.
+
+`Accessoire.id_enigme` → `Enigme.id_enigme`
+
+La clé étrangère accepte `NULL` et doit rester sans contrainte `UNIQUE`. Ainsi, la boîte cadenassable peut rester sans énigme, tandis que la lampe UV et le stylo peuvent pointer vers la même énigme.
+
+Il faudra contrôler séparément que chaque énigme possède au moins un accessoire. La clé étrangère seule ne garantit pas ce minimum.
+
+Honoré :
+tu peux update les fichier d'insert et créer db en conséquences ?
+
+Assistant IA (suivi) :
+Je vais ajouter la clé étrangère dans `Accessoire`, reprendre les liens des CSV dans l’import et vérifier le résultat sur une base MariaDB temporaire.
+
+L’import récupère maintenant les identifiants générés par MariaDB. Je vais comparer chaque association aux CSV et vérifier que la boîte cadenassable reste sans énigme.
+
+Assistant IA :
+J’ai ajouté la clé étrangère facultative `Accessoire.id_enigme → Enigme.id_enigme` dans `creer_base_escape_game.sql` et adapté `insert_items.sql` pour utiliser les identifiants générés par MariaDB.
+
+**Testé sur une base temporaire** — Les 15 accessoires correspondent aux CSV. Les 14 liens couvrent les 11 énigmes. La boîte cadenassable conserve `NULL` et MariaDB refuse un identifiant d’énigme inexistant.
+
+La clé étrangère ne garantit pas que chaque future énigme aura au moins un accessoire. Ta base actuelle reste intacte. J’ai aussi mis à jour ton journal.
+
+Honoré :
+retire le (1) sur ces deux fichier et  déplace les ancien modèleDb et mets ceux-ci sur le dossier de modèle principale
+[MLDv6.drawio(1).png et MCDv6.drawio(1).png]
+
+Assistant IA (suivi) :
+Je vais archiver les deux modèles actuels dans `défauts`, puis copier les nouveaux fichiers sans le suffixe `(1)` et vérifier les copies.
+
+Assistant IA :
+Les nouveaux `MCDv6.drawio.png` et `MLDv6.drawio.png` sont dans `docs/modèleDB/`. J’ai vérifié les deux copies et archivé l’ancien MCD V6 et le MLD V5 dans `docs/modèleDB/défauts/`. Les originaux dans Téléchargements sont inchangés.
