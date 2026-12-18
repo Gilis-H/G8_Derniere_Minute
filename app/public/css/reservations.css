@@ -73,3 +73,9 @@ main:has(.suivi) { width: min(96%, 1500px) }
 #connexion button { width: 100%; margin-top: .5rem }
 #fermer { float: right; font-size: 1.6rem; line-height: 1; padding: .4rem; text-decoration: none }
 .statut-client { background: #e1f3ef; color: #075f5c; border-radius: 2rem; padding: .35rem .85rem }
+
+.entete-resa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem }
+.resa-client details { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid #d5e0e5 }
+.resa-client summary { color: #075f5c; font-weight: 600; cursor: pointer }
+.resa-client details:last-child summary { color: #942a19 }
+.resa-client form { margin-top: 1rem }

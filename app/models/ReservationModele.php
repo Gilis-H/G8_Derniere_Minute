@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/ReglesReservation.php';
 
 require_once __DIR__ . '/entities/Reservation.php';
 
@@ -28,10 +29,54 @@ class ReservationModele
         return $client && password_verify($mdp, $client['mdp']) ? (int)$client['id_client'] : null;
     }
 
+    public function changerReservation(int $client, int $id, string $action, array $donnees): void
+    {
+        $this->connexion->beginTransaction();
+        try {
+            // Le verrou évite de modifier une demande que l’accueil vient de valider.
+            $verrou = $this->connexion->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $q = $this->connexion->prepare('SELECT r.id_equipe, r.date_jeu, c.heure_debut, t.nom AS statut
+                FROM Reservation r JOIN Creneau c ON c.id_creneau = r.id_creneau
+                JOIN Statut t ON t.id_statut = r.id_statut
+                WHERE r.id_reservation = ? AND r.id_client = ?'.$verrou);
+            $q->execute([$id, $client]);
+            $r = $q->fetch(PDO::FETCH_ASSOC);
+            if (!$r || !in_array($action, ['modifier','annuler'], true)
+                || !ReglesReservation::droits($r, time())[$action]) {
+                throw new DomainException('Action indisponible. Vérifiez le statut et le délai de 24 h pour annuler.');
+            }
+            if ($action === 'annuler') {
+                $q = $this->connexion->prepare('UPDATE Reservation SET id_statut = ?
+                    WHERE id_reservation = ? AND id_client = ?');
+                $q->execute([$this->trouverIdStatut('annulee'), $id, $client]);
+            } else {
+                [$date, $scenario, $heure, $nom, $nombre] = ReglesReservation::valider($donnees);
+                $scenario = $this->trouverIdScenario($scenario);
+                $heure = $this->trouverIdCreneau($heure);
+                if ($this->creneauOccupe($date, $scenario, $heure)) {
+                    throw new DomainException('Ce créneau est déjà réservé pour ce scénario.');
+                }
+                $q = $this->connexion->prepare('UPDATE Reservation SET date_jeu = ?, id_scenario = ?,
+                    id_creneau = ?, nb_participants = ?
+                    WHERE id_reservation = ? AND id_client = ?');
+                $q->execute([$date, $scenario, $heure, $nombre, $id, $client]);
+                $q = $this->connexion->prepare('UPDATE Equipe SET nom_equipe = ?
+                    WHERE id_equipe = ? AND id_client = ?');
+                $q->execute([$nom, $r['id_equipe'], $client]);
+            }
+            $this->connexion->commit();
+        } catch (Throwable $e) {
+            if ($this->connexion->inTransaction()) {
+                $this->connexion->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public function historiqueClient(int $id): array
     {
         $q = $this->connexion->prepare(
-            'SELECT r.date_jeu, c.heure_debut, s.nom AS scenario, t.nom AS statut,
+            'SELECT r.id_reservation, r.date_jeu, c.heure_debut, s.nom AS scenario, t.nom AS statut,
                     e.nom_equipe, r.nb_participants
              FROM Reservation r
              JOIN Creneau c ON c.id_creneau = r.id_creneau

@@ -31,6 +31,19 @@ $etat = (new ReservationController($reservationService))->traiter(
     $_SESSION['jeton_csrf_reservation']
 );
 
+$archives = ($_GET['mes'] ?? '') === 'historique';
+$maintenant = time();
+$afficher = [];
+foreach ($lignes as $ligne) {
+    $droits = ReglesReservation::droits($ligne, $maintenant);
+    if ($droits['avenir'] !== $archives) {
+        $afficher[] = $ligne + $droits;
+    }
+}
+$lignes = $archives ? $afficher : array_reverse($afficher);
+$confirmation = $_SESSION['confirmation'] ?? null;
+$erreurAction = $_SESSION['erreur_action'] ?? null;
+unset($_SESSION['confirmation'], $_SESSION['erreur_action']);
 $titre = 'Réservation';
 $style = 'css/reservations.css';
 $lienAccueil = 'reservation.php';
