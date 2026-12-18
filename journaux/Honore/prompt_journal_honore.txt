@@ -5044,3 +5044,360 @@ Tout le SQL de WIP est conservé à l’identique. L’ancien script `importer_l
 Le [journal consolidé](journaux/Honore/prompt_journal_honore.txt) publié contient 247 tours, dont le tour 244 rétabli. Les trois captures et les journaux des collègues sont conservés. Les quatre réponses précédemment signalées comme manquantes restent introuvables dans les archives comparées.
 
 Les 33 tests de préparation passent. Les modifications d’interface, le guide JavaScript et le présent échange restent locaux.
+
+
+Honoré :
+Je suis entrain de regarder qu'on ait bien tout ceci pour remettre pour 17h
+à remettre ce soir sur moodle:
+Réseau :
+- Schéma détaillé du réseau:white_check_mark:
+- plan d'adressage
+- les principaux flux
+web :
+- Schéma UML de l'app
+- Schéma de la DB
+Serveurs :
+- Les journaux de bords des différents serveurs
+
+Final :
+- Un paquet complet permettant la mise en production, avec le code source, les fichiers nécessaires et les instructions de mise en service
+étant donné que c'est au serv linux et windows de permettre les tests
+
+Honoré :
+j'ai demandé à Maxime de m'aider (pour l'occuper)
+
+Honoré :
+J'ai eu écho d'un soucis notable
+
+Sacha à placé de la doc pour le switch sur insert_db et elle n'a pas été récupéré lors du merge d'insert_db
+
+Assistant IA (suivi) :
+Je vais comparer `insert_db`, la branche actuelle et l’historique du merge pour retrouver la documentation de Sacha et vérifier ce qui manque à la remise.
+
+Assistant IA :
+La doc de Sacha est sur `insert_db`. Le merge du 16 décembre s’arrêtait à `b2199a0`. Sacha a complété `journaux/switch.txt` le 17 dans `6d3f346`.
+
+J’ai inclus les deux versions expurgées dans [l’archive Moodle](./Derniere_Minute_Moodle.zip) et vérifié que [le correctif](./recuperer-switch.patch) s’applique à `origin/main` localement. Il ne touche qu’au journal du switch. Aucun changement publié sur GitHub.
+
+**Avant 17 h**, joins le schéma réseau détaillé validé et fais vérifier à Maxime le SSO et le parcours de réservation sur les deux VM. Les 33 tests locaux de préparation passent. Le déploiement reste à tester. Change le mot de passe présent dans le journal Linux original s’il est encore utilisé.
+Précision : le correctif ajoute une copie expurgée switch-2026-12-17.txt pour préserver l'ancien fichier. Le journal historique du switch contient lui aussi des identifiants à renouveler.
+
+Honoré :
+petite question par rapport à l'app, lors de la connexion d'un utilisateur est-ce que le mot de passe est bien haché et stocké, et lors d'une connexion ( j'espère qu'il y en a une) on croise le mot de passe rentrant qu'on hache pour le comparer avec celui en db
+
+Assistant IA :
+Oui, pour les clients, le mot de passe est haché et vérifié. La vérification se fait lors de chaque réservation. Il n’y a pas de page de connexion client séparée ni de session qui garde le client connecté.
+
+Dans app/models/ReservationModele.php sur la copie locale de origin/main, à la première réservation, PHP génère un hachage avec password_hash($motDePasse, PASSWORD_DEFAULT) et enregistre ce résultat dans Client.mdp. Si l’e-mail existe déjà, password_verify($motDePasse, $client['mdp']) utilise le sel et l’algorithme du hachage enregistré. Si la vérification échoue, la réservation est refusée. Un nouveau password_hash générerait un autre sel, donc comparer directement les deux hachages ne fonctionnerait pas.
+
+Pour la préparation et le responsable, le code utilise l’identité SSO fournie par Apache dans REMOTE_USER. J’ai vérifié le code, sans tester les serveurs.
+Référence https://www.php.net/manual/fr/function.password-verify.php
+
+Honoré :
+qu'entend tu par création "automatique du compte client"
+
+Assistant IA (suivi) :
+Je vais vérifier à quel moment la fiche client est créée et ce qu’elle devient si la réservation échoue.
+
+Assistant IA :
+Par « automatique », je voulais dire que le client s’inscrit en faisant sa première réservation, sans passer par un formulaire d’inscription séparé. Il choisit lui-même son mot de passe.
+
+Si l’adresse e-mail est nouvelle, l’application crée une fiche dans Client avec le nom, le prénom, l’e-mail et le mot de passe haché. Elle utilise ensuite l’id_client obtenu pour enregistrer la réservation. Les deux opérations font partie de la même transaction. Si l’enregistrement de la réservation échoue, la création de la fiche est annulée.
+
+Si l’adresse existe déjà, l’application vérifie le mot de passe et réutilise la fiche existante. Le client devra saisir à nouveau son mot de passe à la prochaine réservation.
+
+Honoré :
+quel hachage est utilisé
+
+Assistant IA (suivi) :
+Je vais vérifier l’algorithme choisi par la version de PHP disponible sur ton poste.
+
+Assistant IA :
+Sur ton XAMPP (PHP 8.2.12), j’ai confirmé que le hachage utilisé pour les mots de passe clients est bcrypt avec un coût de 10. Les hachages générés commencent par $2y$10$.
+
+Dans ReservationModele.php, password_hash($motDePasse, PASSWORD_DEFAULT) laisse PHP choisir l’algorithme et son coût. Ces valeurs peuvent varier selon la version de PHP. Je n’ai pas vérifié celles du serveur AlmaLinux.
+
+https://www.php.net/manual/fr/function.password-hash.php
+
+Honoré :
+ok soit, mais ducoup pour les clients il ne peuvent seulement créer un compte actuellement mais pas se connecter?
+
+Assistant IA (suivi) :
+Je vérifie si le site conserve l’identité du client après la réservation.
+
+Assistant IA :
+Les clients peuvent créer un compte et le réutiliser pour réserver. En revanche, ils ne peuvent pas se connecter indépendamment d’une réservation ni rester connectés après celle-ci.
+
+À chaque nouvelle réservation, le formulaire demande leur e-mail et leur mot de passe. L’application vérifie ces identifiants, puis rattache la réservation au compte existant. La session PHP conserve uniquement un jeton de protection du formulaire (CSRF). Elle ne conserve pas l’identité du client.
+
+Honoré :
+- Se connecter indépendamment d'une réservation
+
+> pas nécessaire
+
+- rester connecté , dans le sens , où si l'on retourne sur le site après x mois ont y reste connecté, c'est un travaille de la mise en cache non?
+- Consulter ses réservations, ce serait cool
+- et se déco c'est tout naturel d'exister
+
+Assistant IA :
+Le cache évite de télécharger à nouveau des fichiers comme le CSS ou les images. Pour rester connecté plusieurs mois, il faut une connexion persistante. Le navigateur conserve un cookie avec un jeton que le serveur peut vérifier et révoquer.
+
+Je garderais une seule page Réservation. Après une réservation réussie, le site ouvre une session client et affiche « Mes réservations » et « Se déconnecter ». Après expiration ou déconnexion, le client peut retrouver ses réservations en saisissant son e-mail et son mot de passe dans ce même onglet, sans devoir réserver à nouveau. C’est une authentification indépendante, même sans page dédiée.
+
+Je commencerais par une session courte et laisserais « Se souvenir de moi » pour plus tard.
+https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+
+Honoré :
+à lla limite, si l'on clique sur mes reservations sans identifiants au préalable, ont peut admettre faire un pop-up de connexion avec une jolie interface
+
+Honoré :
+actuellement sur insert_db se situe le commit push par Sacha après que j'ai fait le merge sur le main
+
+Assistant IA :
+Le merge du 16 décembre incluait b2199a0. Le commit de Sacha du 17 décembre, 6d3f346, est toujours au sommet de insert_db. Je recommande de récupérer sa documentation séparément du travail sur l’espace client.
+
+J’ai ajouté la fenêtre de connexion, l’historique et la déconnexion dans la copie de remise et actualisé Derniere_Minute_Moodle.zip. Le correctif espace-client.patch s’applique à la référence locale origin/main. Les tests SQLite couvrent les identifiants, l’isolation des historiques et l’expiration après 30 minutes. Le rendu dans le navigateur et le parcours sur MariaDB restent à vérifier. Aucun commit ni push.
+
+Honoré :
+peux tu commiter push le commit de sacha et le mettre sur le main, ensuite créer la branche feat/espace_client afin d'y finaliser l'espace client
+
+Honoré :
+non
+
+Assistant IA :
+D’accord, je m’arrête. Aucun commit ni push effectué.
+
+Honoré :
+n'attribue pas le commit à Sacha
+ce serait de la fraude , et je ne peux accepter cela
+
+Assistant IA :
+Les deux nouveaux commits ont été publiés sous l’identité Git Gilis, vérifiée pour l’auteur et le committer. Sur main, 9264274 reprend les compléments du switch et mentionne 6d3f346 comme source. Le commit original de Sacha reste sur insert_db. La branche feat/espace_client a été créée depuis main et publiée avec 8298adc. Les tests locaux passent. Le parcours dans le navigateur avec MariaDB reste à valider. Ton journal a été restauré localement et le stash conservé.
+
+Honoré :
+as tu précisé dans le commit qu'il était à Sacha initiallement
+
+Assistant IA :
+Pas explicitement. Dans le message de 9264274, j’ai cité le commit d’origine 6d3f346 sans écrire le prénom de Sacha. Git indique SAKVEUR comme auteur du commit original et Gilis comme auteur du commit d’intégration.
+
+Honoré :
+sur quel branche se trouve le commit
+
+Assistant IA :
+Le commit d’intégration 9264274 est sur main et aussi sur feat/espace_client, créée depuis main. Le commit original de Sacha 6d3f346 reste sur insert_db.
+
+Honoré :
+Change le commit du message  concernant les doc de sacha
+"doc: commit de sacha ayant été push  après le merge de la branche insert_db sur insert_db, fixé par Honoré"
+
+Assistant IA :
+Sacha a publié b81037a sur main après le commit à modifier. J’attends ta confirmation avant de réécrire l’historique partagé de main et de feat/espace_client. Aucun changement publié.
+
+Honoré :
+rappel moi ce que fait la commande d'abord
+
+Assistant IA :
+git push --force-with-lease permet de publier un historique réécrit à condition que la branche distante pointe encore sur le commit attendu.
+
+Dans ton cas, la dernière version de main que j’ai vérifiée était b81037a, le commit de Sacha. En fixant explicitement cet identifiant comme référence, Git refusera le push si quelqu’un a fait avancer main entre-temps. En revanche, Git ne vérifie pas que notre version conserve les modifications de Sacha. C’est à nous de le contrôler avant de publier.
+
+Changer le message de 9264274 change son identifiant et ceux des commits qui en dépendent. Tes collègues devront resynchroniser leurs branches. Je n’ai rien réécrit ni poussé.
+
+https://git-scm.com/docs/git-push
+
+Honoré :
+rappel moi quel est le commentaire du commit de à renommé
+
+Assistant IA :
+Le message actuel du commit 9264274 est
+docs: intégrer les compléments switch de 6d3f346 et consolider le journal sans identifiants
+
+Honoré :
+fais moi un exemple d'a quoi ça ressemblerai avec un commit de clarification
+
+Assistant IA :
+Voici un exemple de commit de clarification.
+
+docs: préciser l’origine de la documentation du switch
+
+Sacha a publié ses compléments sur insert_db dans le commit 6d3f346, après la fusion de cette branche dans main. Honoré les a intégrés dans main avec le commit 9264274.
+
+Dans git log --oneline, ce titre apparaîtrait au-dessus de b81037a. Le message de 9264274 resterait inchangé. Aucun commit n’a été créé.
+
+Honoré :
+partons là dessus alors , j'autorise le git commit -- allow-empty
+
+Assistant IA :
+Le commit vide f24a396 a été publié sur main sous ton identité Git Gilis. Il précise que Sacha a rédigé la documentation initiale du switch et qu’Honoré l’a intégrée. J’ai vérifié que ce commit ne modifie aucun fichier. L’historique est intact et tu restes sur feat/espace_client.
+
+Honoré :
+le commit est associé à quel branche , main ?
+
+Assistant IA :
+Oui, le commit de clarification f24a396 est sur main, en local et sur GitHub. Ta branche active reste feat/espace_client.
+
+Honoré :
+bon, parlons de la feature de l'app dont on parlait
+
+Assistant IA :
+Sur feat/espace_client, « Mes réservations » ouvre une fenêtre de connexion pour un visiteur et affiche directement son historique pour un client connecté. Une réservation réussie ouvre aussi une session. Le client peut se déconnecter et la session expire après 30 minutes d’inactivité.
+
+Il reste une incohérence. Même connecté, le client doit ressaisir son mot de passe pour réserver à nouveau. Je propose de reprendre son identité depuis la session et de lui laisser uniquement les informations de la séance à remplir. Est-ce que tu veux aussi qu’il puisse modifier le nom de son équipe à chaque réservation ?
+
+Honoré :
+1. Oui
+2. pourquoi pas
+3. oui
+4. j'aurais besoin que tu développe tes propos
+
+Assistant IA :
+Je propose deux onglets dans « Mes réservations ». « À venir » afficherait d’abord la prochaine séance, avec les actions disponibles. « Historique » regrouperait les séances dont l’heure de début est passée ainsi que les réservations annulées ou refusées, même si leur date est future.
+
+Par exemple, à 13 h, une séance prévue aujourd’hui à 14 h serait encore dans « À venir ». Dès 14 h, elle passerait dans « Historique ». Cela ne signifie pas que la séance est terminée. Le modèle ne fournit que l’heure de début.
+
+Je proposerais de pouvoir modifier une réservation en attente et annuler une réservation en attente ou validée jusqu’au début du créneau. Le statut resterait visible dans les deux onglets.
+
+Attention au nom d’équipe. Le code actuel renomme l’équipe pour toutes ses réservations. Je recommande de conserver le nom choisi pour chaque réservation afin que l’historique reste fidèle.
+
+Honoré :
+modication , uniquement si en attente
+annulation sous un délai min de 24h
+
+Assistant IA :
+J’ai appliqué ces règles sur feat/espace_client et actualisé l’archive Moodle. Une réservation à venir est modifiable uniquement en attente. L’annulation est possible en attente ou après validation jusqu’à 24 h avant le début inclus. Le délai se recalcule si la date change.
+
+Les onglets À venir et Historique sont ajoutés. Le nom de l’équipe est conservé par réservation. Pour une base existante, la mise à jour SQL et les droits nécessaires sont documentés dans docs/espace_client.md. Les tests SQLite et les 33 tests de préparation passent. Le parcours navigateur et MariaDB reste à vérifier. Aucun commit ni push.
+
+Honoré :
+faut update la db?, on peut éviter ça
+
+Assistant IA :
+Oui, j’ai adapté le code et l’archive Moodle pour garder le schéma actuel. Aucune migration ni recréation de la base n’est nécessaire. Le compte SQL de l’extranet doit toutefois avoir les droits UPDATE sur Reservation et Equipe.
+
+Le nom reste dans Equipe.nom_equipe. Le renommer change donc aussi le nom affiché sur les anciennes réservations. Les tests SQLite du compte et les 33 tests de préparation passent. Je n’ai pas modifié le serveur MariaDB.
+
+Honoré :
+quels sont les droits qu'ils devrait avoir pour update
+
+Assistant IA :
+Pour l’extranet, le compte MariaDB prévu est 'dm-extranet'@'localhost'. Vérifie d’abord ses droits avec SHOW GRANTS FOR 'dm-extranet'@'localhost';
+
+Les droits UPDATE nécessaires sont les suivants.
+
+GRANT UPDATE (date_jeu, id_scenario, id_creneau, nb_participants, id_statut)
+ON escape_game.Reservation TO 'dm-extranet'@'localhost';
+
+GRANT UPDATE (nom_equipe)
+ON escape_game.Equipe TO 'dm-extranet'@'localhost';
+
+GRANT UPDATE (nom, prenom)
+ON escape_game.Client TO 'dm-extranet'@'localhost';
+
+Le script de remise prévoit déjà ces droits, avec un accès plus large sur Client et Equipe. Ajouter ces GRANT ne retire pas les droits existants. L’annulation modifie id_statut, donc aucun DELETE n’est nécessaire. Les contrôles de propriétaire, de statut et de délai restent dans PHP. Je n’ai pas vérifié les droits sur le serveur.
+https://mariadb.com/docs/server/reference/sql-statements/account-management-sql-statements/grant
+
+Honoré :
+ou faut-il executer ses requêtes
+
+Assistant IA :
+Sur le serveur AlmaLinux qui héberge MariaDB, depuis la console de la VM ou une session SSH. Dans le terminal Linux, lance sudo mariadb --protocol=socket. À l’invite MariaDB, exécute SHOW GRANTS FOR 'dm-extranet'@'localhost'; puis uniquement les GRANT manquants. Vérifie avec SHOW GRANTS et quitte avec exit. Si le compte est inconnu, vérifie le nom utilisé par le site avant de continuer. Le script publier.sh du paquet prévoit déjà ces droits.
+
+Honoré :
+There is no such grant defined for user dm-extranet on host localhost
+
+Honoré :
+error 1141
+
+Assistant IA :
+L’erreur 1141 indique que MariaDB ne trouve aucun droit pour le couple exact 'dm-extranet'@'localhost'. J’ai supposé trop vite que le serveur utilisait le compte du paquet de remise. Dans la branche feat/espace_client, app/config/_connection_bd.php indique root. La configuration déployée reste à vérifier.
+
+Dans MariaDB, exécute SELECT User, Host FROM mysql.user WHERE User = 'dm-extranet'; puis SHOW FULL PROCESSLIST; pendant une requête du site. Regarde les colonnes User et db pour escape_game. Ne crée aucun compte et ne modifie aucun droit pour l’instant. Ne partage aucun mot de passe ni le contenu des requêtes.
+https://mariadb.com/docs/server/reference/error-codes/mariadb-error-codes-1100-to-1199/e1141
+
+Honoré :
+current user root@localhost
+grand all rpvilies on root localhost identified via msql_native password using invalid or unix socket with grant option
+
+Grand proxyy on ''@'%' To root'@'localhost' with grant option
+
+Assistant IA :
+Tu es connecté à MariaDB comme root@localhost dans le terminal. Ce résultat ne dit pas quel compte PHP utilise. Le mot invalid signifie que la connexion par mot de passe de root n’est pas configurée avec un mot de passe valide. La connexion locale via unix_socket reste possible avec sudo mariadb. Ne change pas root.
+
+Dans MariaDB, lance SELECT User, Host FROM mysql.user ORDER BY User, Host; et partage uniquement ces deux colonnes. Pour repérer les connexions du site pendant son utilisation, lance SELECT USER, HOST, DB FROM information_schema.PROCESSLIST WHERE DB = 'escape_game' AND ID <> CONNECTION_ID(); Une requête PHP peut être trop brève pour apparaître. Aucun droit à modifier pour l'instant.
+https://mariadb.com/docs/server/security/user-account-management/authentication-from-mariadb-10-4
+
+Honoré :
+dm_app localhost
+mariadb.sys
+mysql
+root
+tous en localhost
+
+Assistant IA :
+L’erreur 1141 s’explique par l’absence de dm-extranet. Le compte dm_app@localhost est le candidat probable pour le site, mais je n’ai pas trouvé ce nom dans le code ou les scripts vérifiés.
+
+Dans MariaDB, exécute SHOW GRANTS FOR 'dm_app'@'localhost'; Si tu vois UPDATE ou ALL PRIVILEGES sur escape_game.*, ce compte a déjà les droits de modification nécessaires. Pour vérifier que PHP utilise bien ce compte, lance SELECT USER, HOST, DB FROM information_schema.PROCESSLIST WHERE DB = 'escape_game' AND ID <> CONNECTION_ID(); pendant le chargement du site. Une connexion courte peut passer inaperçue. Partage uniquement les privilèges et les tables, en masquant toute clause IDENTIFIED et tout hash. Ne modifie rien pour l’instant.
+
+Honoré :
+grant select insert update delete execute on 'escape_game' . \* to dm app @localhost
+
+Assistant IA :
+Oui, dm_app@localhost possède déjà les droits nécessaires pour l’espace client. UPDATE sur escape_game.* couvre Reservation, Equipe et Client. L’annulation modifie le statut sans supprimer la réservation.
+
+Si le site utilise bien dm_app, aucun GRANT supplémentaire ni changement de schéma n’est nécessaire. Le résultat confirme les droits du compte, mais il reste à vérifier que PHP utilise ce compte sur AlmaLinux.
+
+Honoré :
+le serveur linux est en version minimaliste , mais il hérberge quand même le site web
+
+comment faire pour y accéder au web sur mon pc  hors des vm windows client
+
+Assistant IA :
+Tu peux ouvrir le site depuis le navigateur de ton PC physique. AlmaLinux n’a pas besoin d’interface graphique. Pour tester l’espace client, vise https://extranet.derniere.minute.lan/reservation.php.
+
+Depuis PowerShell sur le PC physique, teste Test-NetConnection 192.168.10.2 -Port 443 puis Resolve-DnsName extranet.derniere.minute.lan. Si le port répond mais que le nom ne pointe pas vers 192.168.10.2, ajoute temporairement la ligne 192.168.10.2 extranet.derniere.minute.lan au fichier hosts de Windows ouvert en administrateur. Si le port ne répond pas, vérifie le réseau VMware. En mode pont, le PC doit avoir une route vers le réseau du serveur. En mode Host-only ou NAT, vérifie que l’adaptateur hôte du VMnet correspondant est activé et correctement adressé. Un LAN Segment isolé ne relie pas directement le PC hôte.
+
+Pour l’intranet, les scripts exigent aussi un réseau autorisé et une identité Kerberos du domaine. Les paramètres réels du serveur restent à confirmer.
+
+Honoré :
+Peux tu réunir les fichiers md du dossier docs en un seul
+
+Assistant IA :
+J’ai regroupé les 10 fichiers Markdown de docs et de ses sous-dossiers dans docs/documentation.md, avec un sommaire cliquable. J’ai conservé les originaux et vérifié les liens internes. Deux liens historiques pointent vers les fichiers du commit 6df7590.
+
+Honoré :
+justement y'a trop de fichier md qui pullule le fichier doc
+
+Assistant IA :
+J’ai vérifié que les 10 documents étaient intégralement repris avant de supprimer les fichiers séparés. Il reste un seul fichier Markdown dans docs et ses sous-dossiers, docs/documentation.md, avec son sommaire cliquable.
+
+Honoré :
+je sais pas comment rajouter des description avec git commit -m "message"
+
+fais le commit à ma place, avec ces infos là
+
+Assistant IA :
+Le commit local bbaf9c5 a été créé sur feat/espace_client avec le titre et les sept points de la description proposés. Les tests de compte et les 33 tests de préparation passent. Aucun push effectué. Le journal, la remise, le ZIP et les correctifs restent hors du commit et déjà indexés pour le prochain.
+
+Pour ajouter une description, utilise deux options -m dans la même commande.
+git commit -m "Titre du commit" -m "Description du commit"
+
+Honoré :
+dans un fichier reservation.php
+où se trouve le message la connexion à la base de données est indisponible
+
+Assistant IA :
+Le message se trouve dans app/config/_connection_bd.php, ligne 24. Le fichier app/public/reservation.php charge ce fichier à la ligne 15 avec require_once. Le message s’affiche lorsque la connexion PDO échoue.
+
+Honoré :
+que contient le zip, et c'ezst quoi ces fichiers patch
+
+Assistant IA :
+Derniere_Minute_Moodle.zip contient 67 fichiers de remise, dont le guide, le réseau, les schémas web et DB, les journaux serveurs et le paquet de production. Il manque le schéma Packet Tracer de main et la documentation consolidée. La configuration de production diffère de celle du dépôt.
+
+Un .patch décrit des changements à appliquer avec Git. espace-client.patch reprend la première version de l’espace client et recuperer-switch.patch ajoute une copie expurgée du journal du switch. Les deux sont désormais inutiles pour les branches concernées. Ils sont hors du ZIP, mais indexés avec le ZIP et remise/ pour le prochain commit.
+
+Honoré :
+retire les patch, pour le reste je supprimerai utlérieurement
+
+Assistant IA :
+J’ai supprimé espace-client.patch et recuperer-switch.patch du disque et de l’index Git. Le ZIP et les 67 fichiers de remise/ sont toujours présents et indexés.

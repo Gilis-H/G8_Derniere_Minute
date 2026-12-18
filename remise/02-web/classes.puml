@@ -1,0 +1,47 @@
+@startuml
+title Dernière Minute — Classes de l'application PHP
+hide empty members
+skinparam linetype ortho
+package "Réservations et accueil" {
+class ReservationController
+class AccueilController
+class ReservationValidator
+class ReservationStatutValidator
+class ReservationService
+class ReservationModele
+class Reservation
+ReservationController --> ReservationService
+ReservationController --> ReservationValidator
+AccueilController --> ReservationService
+AccueilController ..> ReservationStatutValidator
+ReservationService ..> ReservationStatutValidator
+ReservationService --> ReservationModele
+ReservationService ..> Reservation
+ReservationModele ..> Reservation
+}
+package "Préparation et responsable" {
+class PreparationController
+class PreparationValidator
+class PreparationService
+class PreparationModele
+class Mallette {
+ +valide() : bool
+}
+class Accessoire {
+ +disponible() : bool
+}
+PreparationController ..> PreparationValidator
+PreparationController --> PreparationService
+PreparationService --> PreparationModele
+PreparationModele ..> Mallette
+PreparationModele ..> Accessoire
+Mallette "0..1" --> "0..*" Accessoire
+note right of PreparationModele
+responsable.php appelle inventaire()
+directement en lecture seule.
+end note
+}
+class PDO
+ReservationModele --> PDO
+PreparationModele --> PDO
+@enduml
