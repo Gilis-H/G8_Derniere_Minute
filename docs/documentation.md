@@ -337,6 +337,14 @@ Tester avec `php tests/compte.php` et `php tests/preparation.php`. Sur MariaDB, 
 
 Les deux pages nécessitent une identité authentifiée et une connexion MariaDB. Sur l’intranet, utiliser le SSO décrit ci-dessous. Les modifications sont enregistrées dans la base configurée, même après fermeture du navigateur.
 
+En plus du SSO et du filtrage Apache, les pages intranet vérifient l’adresse source du client :
+
+- VLAN 20 (`192.168.20.0/27`) : `accueil.php`
+- VLAN 30 (`192.168.30.0/27`) : `responsable.php`
+- VLAN 40 (`192.168.40.0/27`) : `preparation.php`
+
+Une page appelée depuis un autre VLAN répond avec le statut HTTP 403.
+
 ### Comprendre le MVC
 
 - [Point d’entrée](../app/public/preparation.php) et [configuration](../app/config/preparation.php) préparent session, accès aux données et affichage.
@@ -1063,10 +1071,12 @@ sudo install -m 0644 /etc/pki/tls/derniere-minute/sites.crt "$HOME/sites.crt"
 sudo bash 06_verifier.sh
 ```
 
-- Le script 02 installe le MySQL des dépôts AlmaLinux. Les commandes SQL supposent un accès administrateur local via `sudo mysql`. Si cet accès exige un mot de passe, configurer le client administrateur local de façon protégée. Ne jamais mettre de secret dans Git.
-- Le script 03 réserve le port 443 aux deux hôtes, sauvegarde le fichier SSL standard sous `/etc/httpd/conf.d/ssl.conf.dm-original` et génère un certificat de test de 90 jours si aucun certificat n'est fourni. Vérifier les noms et l'empreinte avant toute confiance. Pour les postes du domaine, préférer un certificat émis par votre autorité interne avec les deux noms DNS dans les SAN. Installer la chaîne PEM dans `/etc/pki/tls/derniere-minute/sites.crt` et sa clé dans `sites.key` (root, 0600). Relancer 03. Ne jamais distribuer cette clé.
-- Le script 04 lit les fichiers de `../db` dans l'ordre création, objets, employés. Résultat attendu : 35 employés, 11 énigmes, 15 accessoires. Il refuse toute base escape_game existante, y compris un import partiel. Examiner les erreurs et sauvegarder avant toute reprise. Les migrations ne sont pas exécutées.
+- Le script 02 installe MariaDB depuis les dépôts AlmaLinux, ainsi que `acl` et `rsync`. Les commandes SQL supposent un accès administrateur local via `sudo mysql`. Si cet accès exige un mot de passe, configurer le client administrateur local de façon protégée. Ne jamais mettre de secret dans Git.
+- Le script 03 réserve le port 443 aux deux hôtes, sauvegarde le fichier SSL standard sous `/etc/httpd/conf.d/ssl.conf.dm-original` et génère un certificat de test de 90 jours si aucun certificat n'est fourni. Il crée les dossiers de session privés, accorde l'ACL de traversée au parent et conserve les directives `env[]` des pools lors d'une relance. Les fichiers de pool sont protégés en mode 0600. Vérifier le certificat avant toute confiance; pour les postes du domaine, préférer un certificat émis par votre autorité interne avec les deux noms DNS dans les SAN. Installer la chaîne PEM dans `/etc/pki/tls/derniere-minute/sites.crt` et sa clé dans `sites.key` (root, 0600). Ne jamais distribuer cette clé ni versionner les secrets des pools.
+- Le script 04 lit les fichiers de `../db` dans l'ordre création, objets, employés, options de réservation. Résultat attendu : 35 employés, 11 énigmes, 15 accessoires, 7 scénarios et 7 créneaux. Il refuse toute base `escape_game` existante, y compris un import partiel. Examiner les erreurs et sauvegarder avant toute reprise. Les migrations ne sont pas exécutées.
+- Après import, le script 04 génère localement un mot de passe aléatoire, crée `dm_app` avec des droits limités à `escape_game` et configure `DB_USER`/`DB_PASSWORD` dans les deux pools PHP-FPM protégés en mode 0600. Il ne révèle ni n'enregistre le mot de passe dans le dépôt. Configurer séparément les variables `PREPARATION_*` nécessaires dans `dm-intranet`. Le connecteur refuse le compte `root`.
 - Suivre ensuite [le guide SSO](#doc-sso) pour le script 05. L'intranet refuse tout accès tant que la règle SSO n'est pas installée. Le script 06 peut être relancé après activation.
+- Les commandes réellement utilisées pour le dernier déploiement et les contrôles sont consignées dans [le journal Linux](../journaux/linux.txt). Le remplacement de l'application a été fait directement avec `rsync`, pas avec un script de mise en production.
 
 ### 5. Contrôler et journaliser
 
